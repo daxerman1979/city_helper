@@ -898,7 +898,10 @@ const RV = (() => {
     // nasumične kuće i drveće ne smeju da stoje na pravim ulicama
     const gP = segGridOf(st.map(s => ({pts: s.P, hw: s.wp / 2})), 30);
     R.objs = R.objs.filter(o => o.k === "b" ? !gP.near(o.x, o.y, 5) && !gP.near(o.x, o.y - o.w * .7, 5) && !gP.near(o.x, o.y - o.w * 1.4, 4) : !gP.near(o.x, o.y, 2.5) && !gP.near(o.x, o.y - 12, 2));
-    R.stGM = segGridOf(st.map(s => ({pts: s.M, hw: s.wm / 2})), 40);
+    const chaikin = (Pt, k) => { for (let it = 0; it < k; it++){ if (Pt.length < 3) break; const o = [Pt[0]];
+        for (let i = 0; i < Pt.length - 1; i++){ const a = Pt[i], b = Pt[i + 1]; o.push({x: a.x * .75 + b.x * .25, y: a.y * .75 + b.y * .25}, {x: a.x * .25 + b.x * .75, y: a.y * .25 + b.y * .75}); }
+        o.push(Pt[Pt.length - 1]); Pt = o; } return Pt; };
+    R.stGM = segGridOf(st.map(s => ({pts: s.M, hw: s.wm / 2, S: chaikin(s.M, 3)})), 40);
     // imena ulica za prikaz odozgo (jedno ime na ~120 px)
     const byName = new Map();
     S0.names.forEach(nm => {
@@ -1297,7 +1300,15 @@ const RV = (() => {
     const intro = RM ? 1 : Math.min(1, NV.t / 1.4), e = 1 - Math.pow(1 - intro, 3);
     const HcF = 60 + 50 * NV.h, B = 170 - 100 * e, Hc = 240 - (240 - HcF) * e;
     const hor = NC2.hor, carY = H * .7, F = (carY - hor) * B / Hc;
-    const c = atM(NV.s), cs = Math.cos(NV.hd), sn = Math.sin(NV.hd);
+    // ruta kao gusti niz tačaka na svaka 2 m (na fiksnoj mreži, da ne treperi), pa izglađena
+    const ST = 2, sA = Math.max(0, Math.floor((NV.s - B - 30) / ST) * ST), sB = Math.min(R.LM, NV.s + 690), rp = [], rs = [];
+    for (let s = sA; s < sB; s += ST){ const p = atM(s); rp.push({x: p.x, y: p.y}); rs.push(s); }
+    { const p = atM(sB); rp.push({x: p.x, y: p.y}); rs.push(sB); }
+    for (let it = 0; it < 6; it++){ let prev = rp[0]; for (let i = 1; i < rp.length - 1; i++){ const cur = {x: rp[i].x, y: rp[i].y}; rp[i].x = (prev.x + 2 * cur.x + rp[i + 1].x) / 4; rp[i].y = (prev.y + 2 * cur.y + rp[i + 1].y) / 4; prev = cur; } }
+    let kC = 0; while (kC < rs.length - 2 && rs[kC + 1] <= NV.s) kC++;
+    const fC = Math.max(0, Math.min(1, (NV.s - rs[kC]) / ((rs[kC + 1] - rs[kC]) || 1)));
+    const c = rp.length > 1 ? {x: rp[kC].x + (rp[kC + 1].x - rp[kC].x) * fC, y: rp[kC].y + (rp[kC + 1].y - rp[kC].y) * fC} : atM(NV.s);
+    const cs = Math.cos(NV.hd), sn = Math.sin(NV.hd);
     const pj = (x, y) => { const dx = x - c.x, dy = y - c.y; return {X: -dx * sn + dy * cs, Z: dx * cs + dy * sn + B}; };
     const sc = (q, h) => ({x: W / 2 + q.X * F / q.Z, y: hor + (Hc - (h || 0)) * F / q.Z});
     const FAR = 650, NEAR = 3;
@@ -1306,58 +1317,69 @@ const RV = (() => {
     ctx.drawImage(NC2.sky, 0, 0, W, NC2.sky.height / DPR);
     ctx.fillStyle = NC2.ground; ctx.fillRect(0, hor, W, H - hor);
 
-    const M = R.M, cum = R.cumM;
-    let i0 = 1; while (i0 < cum.length - 1 && cum[i0] < NV.s - B - 30) i0++;
-    let i1 = i0; while (i1 < cum.length - 1 && cum[i1] < NV.s + FAR + 50) i1++;
-    // traka na tlu, dodaje se u trenutnu putanju (jedna putanja po sloju = brzo i bez preklapanja)
-    function quad(a, b, w, ext){
-      let dx = b.x - a.x, dy = b.y - a.y; const l = Math.hypot(dx, dy); if (!l) return;
-      dx /= l; dy /= l;
-      let A = {x: a.x - dx * ext, y: a.y - dy * ext}, Bp = {x: b.x + dx * ext, y: b.y + dy * ext};
-      const qa = pj(A.x, A.y), qb = pj(Bp.x, Bp.y), NZ = NEAR + w / 2;
-      if (qa.Z < NZ && qb.Z < NZ) return;
-      if (qa.Z < NZ){ const t = (NZ - qa.Z) / (qb.Z - qa.Z); A = {x: A.x + (Bp.x - A.x) * t, y: A.y + (Bp.y - A.y) * t}; }
-      if (qb.Z < NZ){ const t = (NZ - qb.Z) / (qa.Z - qb.Z); Bp = {x: Bp.x + (A.x - Bp.x) * t, y: Bp.y + (A.y - Bp.y) * t}; }
-      const nx = -dy * w / 2, ny = dx * w / 2;
-      const p1 = sc(pj(A.x + nx, A.y + ny)), p2 = sc(pj(Bp.x + nx, Bp.y + ny)), p3 = sc(pj(Bp.x - nx, Bp.y - ny)), p4 = sc(pj(A.x - nx, A.y - ny));
-      ctx.moveTo(p1.x, p1.y); ctx.lineTo(p2.x, p2.y); ctx.lineTo(p3.x, p3.y); ctx.lineTo(p4.x, p4.y); ctx.closePath();
+    const M = R.M;
+    // glatka traka po liniji tačaka (dodaje se u trenutnu putanju). w i hg mogu biti broj ili funkcija indeksa.
+    function ribbon(pts, w, ext, hg){
+      const n = pts.length; if (n < 2) return;
+      const wMax = typeof w === "function" ? 6 : w, NZ = NEAR + wMax / 2 + .5, Q = pts.map(p => pj(p.x, p.y));
+      let run = [];
+      const strip = rn => {
+        const m = rn.length; if (m < 2) return; const Lp = [], Rp = [];
+        for (let j = 0; j < m; j++){
+          const a = rn[Math.max(0, j - 1)], b = rn[Math.min(m - 1, j + 1)];
+          let tx = b.x - a.x, ty = b.y - a.y; const l = Math.hypot(tx, ty) || 1; tx /= l; ty /= l;
+          const ww = (typeof w === "function" ? w(rn[j].i) : w) / 2, hh = typeof hg === "function" ? hg(rn[j].i) : (hg || 0);
+          let px = rn[j].x, py = rn[j].y;
+          if (ext && j === 0 && rn[j].i === 0){ px -= tx * ext; py -= ty * ext; }
+          if (ext && j === m - 1 && rn[j].i === n - 1){ px += tx * ext; py += ty * ext; }
+          Lp.push(sc(pj(px - ty * ww, py + tx * ww), hh)); Rp.push(sc(pj(px + ty * ww, py - tx * ww), hh));
+        }
+        ctx.moveTo(Lp[0].x, Lp[0].y); for (let j = 1; j < m; j++) ctx.lineTo(Lp[j].x, Lp[j].y);
+        for (let j = m - 1; j >= 0; j--) ctx.lineTo(Rp[j].x, Rp[j].y); ctx.closePath();
+      };
+      for (let i = 0; i < n; i++){
+        const inF = Q[i].Z >= NZ;
+        if (i > 0 && (Q[i - 1].Z >= NZ) !== inF){
+          const t = (NZ - Q[i - 1].Z) / (Q[i].Z - Q[i - 1].Z), ip = {x: pts[i - 1].x + (pts[i].x - pts[i - 1].x) * t, y: pts[i - 1].y + (pts[i].y - pts[i - 1].y) * t, i: i - 1 + t};
+          run.push(ip); if (!inF){ strip(run); run = []; }
+        }
+        if (inF) run.push({x: pts[i].x, y: pts[i].y, i});
+      }
+      strip(run);
     }
-    const band = (list, w, ext, col) => { ctx.beginPath(); for (const [a, b] of list) quad(a, b, w, ext); ctx.fillStyle = col; ctx.fill(); };
+    const fillR = (list, w, ext, col) => { ctx.beginPath(); list.forEach(p => ribbon(p, w, ext)); ctx.fillStyle = col; ctx.fill(); };
 
     ctx.save(); ctx.beginPath(); ctx.rect(0, hor, W, H - hor); ctx.clip();
-    // ulice: tamna traka sa ljubičastom ivicom
+    // ulice: zaobljene tamne trake sa ljubičastom ivicom
     if (R.stGM){
-      const segs = new Set(), C = R.stGM.C, sx0 = Math.floor(c.x / C), sy0 = Math.floor(c.y / C), rr = Math.ceil(420 / C);
-      for (let ix = -rr; ix <= rr; ix++) for (let iy = -rr; iy <= rr; iy++){ const arr = R.stGM.g.get((sx0 + ix) + "," + (sy0 + iy)); if (arr) arr.forEach(s => segs.add(s)); }
-      ctx.beginPath(); segs.forEach(s => quad(s.a, s.b, s.L.hw * 2 + 1.4, s.L.hw + .7)); ctx.fillStyle = th.stEdge; ctx.fill();
-      ctx.beginPath(); segs.forEach(s => quad(s.a, s.b, s.L.hw * 2, s.L.hw)); ctx.fillStyle = th.st; ctx.fill();
+      const Ls = new Set(), C = R.stGM.C, sx0 = Math.floor(c.x / C), sy0 = Math.floor(c.y / C), rr = Math.ceil(420 / C);
+      for (let ix = -rr; ix <= rr; ix++) for (let iy = -rr; iy <= rr; iy++){ const arr = R.stGM.g.get((sx0 + ix) + "," + (sy0 + iy)); if (arr) arr.forEach(s => Ls.add(s.L)); }
+      ctx.beginPath(); Ls.forEach(L => ribbon(L.S || L.pts, L.hw * 2 + 1.4, L.hw + .7)); ctx.fillStyle = th.stEdge; ctx.fill();
+      ctx.beginPath(); Ls.forEach(L => ribbon(L.S || L.pts, L.hw * 2, L.hw)); ctx.fillStyle = th.st; ctx.fill();
     } else {
       const SN = R.nav.stubsNear(c).map(st => [{x: st.a.x - st.dx * 3, y: st.a.y - st.dy * 3}, st.b]);
-      band(SN, 9.4, 0, th.stEdge); band(SN, 8, 0, th.st);
+      fillR(SN, 9.4, 0, th.stEdge); fillR(SN, 8, 0, th.st);
     }
-    // ruta: put sa pink ivicom i cijan linijom (pređeni deo prigušen)
-    const all = [], done = [], ahead = [];
-    for (let i = i0; i <= i1; i++){
-      all.push([M[i - 1], M[i]]);
-      if (cum[i] <= NV.s) done.push([M[i - 1], M[i]]);
-      else if (cum[i - 1] >= NV.s) ahead.push([M[i - 1], M[i]]);
-      else { done.push([M[i - 1], c]); ahead.push([c, M[i]]); }
-    }
-    band(all, 10.5, 5.2, th.rEdge); band(all, 8.4, 4.2, th.road);
-    band(done, 1.6, .8, "rgba(0,229,255,.25)");
-    band(ahead, 4, 2, "rgba(0,229,255,.25)"); band(ahead, 1.8, .9, P.cyan);
-    // velika bela strelica skretanja, nacrtana na putu duž prave putanje
+    // ruta: jedna glatka traka sa pink ivicom i cijan linijom (pređeni deo prigušen)
+    const done = rp.slice(0, kC + 1).concat([c]), ahead = [c].concat(rp.slice(kC + 1));
+    fillR([rp], 10.5, 5, th.rEdge); fillR([rp], 8.4, 4, th.road);
+    fillR([done], 1.6, 0, "rgba(0,229,255,.25)");
+    fillR([ahead], 4, 0, "rgba(0,229,255,.25)"); fillR([ahead], 1.8, 0, P.cyan);
+    // velika bela strelica skretanja, nacrtana na putu po izglađenoj putanji
     const nx = R.steps.find(st => st.sM > NV.s + 8 && st.s.maneuver.type !== "depart" && st.s.maneuver.type !== "arrive" && (st.s.maneuver.modifier || "straight") !== "straight");
     if (nx && nx.sM - NV.s < 320){
-      const s0 = Math.max(NV.s + 4, nx.sM - 26), s1 = Math.min(R.LM, nx.sM + 14), sh = [];
-      for (let s = s0; s < s1 - 4; s += 2) sh.push([atM(s), atM(Math.min(s1 - 4, s + 2.6))]);
-      band(sh, 3.6, 0, "rgba(255,255,255,.95)");
-      const a = atM(s1 - 5), b = atM(s1); let dx = b.x - a.x, dy = b.y - a.y; const l = Math.hypot(dx, dy) || 1; dx /= l; dy /= l;
-      const tip = {x: b.x + dx * 4, y: b.y + dy * 4}, L = {x: a.x - dy * 5.5, y: a.y + dx * 5.5}, Rr = {x: a.x + dy * 5.5, y: a.y - dx * 5.5};
-      const q = [tip, L, Rr].map(p => pj(p.x, p.y));
-      if (q.every(v => v.Z > NEAR)){ ctx.beginPath(); q.forEach((v, i) => { const s = sc(v); i ? ctx.lineTo(s.x, s.y) : ctx.moveTo(s.x, s.y); }); ctx.closePath(); ctx.fill(); }
+      const s0 = Math.max(NV.s + 4, nx.sM - 26), s1 = Math.min(R.LM, nx.sM + 14);
+      const sh = rp.filter((p, i) => rs[i] >= s0 && rs[i] <= s1 - 4);
+      if (sh.length >= 3){
+        fillR([sh], 3.6, 0, "rgba(255,255,255,.95)");
+        const a = sh[sh.length - 3], b = sh[sh.length - 1]; let dx = b.x - a.x, dy = b.y - a.y; const l = Math.hypot(dx, dy) || 1; dx /= l; dy /= l;
+        const tip = {x: b.x + dx * 6, y: b.y + dy * 6}, L = {x: b.x - dy * 5.5, y: b.y + dx * 5.5}, Rr = {x: b.x + dy * 5.5, y: b.y - dx * 5.5};
+        const q = [tip, L, Rr].map(p => pj(p.x, p.y));
+        if (q.every(v => v.Z > NEAR)){ ctx.beginPath(); q.forEach((v, i) => { const s = sc(v); i ? ctx.lineTo(s.x, s.y) : ctx.moveTo(s.x, s.y); }); ctx.closePath(); ctx.fill(); }
+      }
     }
     ctx.fillStyle = NC2.haze; ctx.fillRect(0, hor, W, (H - hor) * .3);
+    ctx.restore();    ctx.fillStyle = NC2.haze; ctx.fillRect(0, hor, W, (H - hor) * .3);
     ctx.restore();
 
     // niske prave zgrade: zidovi pa krovovi (svaki sloj jednom putanjom)
@@ -1410,6 +1432,18 @@ const RV = (() => {
     const bob = RM ? 0 : Math.sin(T * 2.2) * .4, h = 3 + bob, fx = cs, fy = sn, ux = -sn, uy = cs;
     const tri = [[6.5, 0], [-3.4, 4.4], [-1.3, 0], [-3.4, -4.4]].map(([u, v]) => ({x: c.x + fx * u + ux * v, y: c.y + fy * u + uy * v}));
     const path = hh => { ctx.beginPath(); tri.forEach((p, i) => { const s = sc(pj(p.x, p.y), hh); i ? ctx.lineTo(s.x, s.y) : ctx.moveTo(s.x, s.y); }); ctx.closePath(); };
+    // rep komete: prati pređeni put, dužina raste sa brzinom, sužava se i nestaje
+    NV.tail = (NV.tail || 10) + ((10 + Math.min(45, NV.spd * 3.2)) - (NV.tail || 10)) * Math.min(1, dt * 2);
+    const tp = []; for (let i = kC; i >= 0 && rs[i] > NV.s - NV.tail; i--) tp.push(rp[i]);
+    tp.reverse(); tp.push({x: c.x - cs * 1.2, y: c.y - sn * 1.2});
+    if (tp.length >= 3){
+      const n = tp.length - 1, fr = i => i / n;
+      const pE = sc(pj(tp[0].x, tp[0].y), h * .35), pH = sc(pj(tp[n].x, tp[n].y), h);
+      const grad = (a1, a2) => { const g = ctx.createLinearGradient(pE.x, pE.y, pH.x, pH.y); g.addColorStop(0, "rgba(0,229,255,0)"); g.addColorStop(.55, `rgba(0,229,255,${a1})`); g.addColorStop(1, `rgba(220,252,255,${a2})`); return g; };
+      const hgt = i => h * (.35 + .65 * fr(i));
+      ctx.beginPath(); ribbon(tp, i => .4 + 7.5 * Math.pow(fr(i), 1.6), 0, hgt); ctx.fillStyle = grad(.12, .35); ctx.fill();
+      ctx.beginPath(); ribbon(tp, i => .2 + 3.2 * Math.pow(fr(i), 1.4), 0, hgt); ctx.fillStyle = grad(.45, .95); ctx.fill();
+    }
     path(0); ctx.fillStyle = `rgba(0,229,255,${.16 - bob * .06})`; ctx.fill();
     ctx.lineJoin = "round";
     path(h); ctx.strokeStyle = "rgba(0,229,255,.3)"; ctx.lineWidth = 9; ctx.stroke();
