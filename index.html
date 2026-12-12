@@ -229,6 +229,14 @@ body{font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background
 .camS button{flex:0 0 46px;height:46px;border:0;background:none;font-size:1.2rem;cursor:pointer;color:#fff}
 .wxChip{position:absolute;z-index:3;left:12px;top:calc(env(safe-area-inset-top) + 76px);font-size:.8rem;font-weight:600;padding:7px 12px;border-radius:99px;animation:fadeUp .5s ease both}
 .wxChip[hidden]{display:none}
+.wxChip{border:0;color:inherit;font-family:inherit;cursor:pointer}
+.wxPick{position:absolute;z-index:7;left:12px;right:12px;top:calc(env(safe-area-inset-top) + 116px);padding:10px 12px;border-radius:10px;display:flex;flex-direction:column;gap:6px;opacity:1!important;pointer-events:auto}
+.rv.navOn .wxPick{top:calc(env(safe-area-inset-top) + 148px)}
+.wxPick[hidden]{display:none}
+.wxPick small{opacity:.7;font-size:.7rem;font-weight:700;letter-spacing:.1em;text-transform:uppercase}
+.wxRow{display:flex;flex-wrap:wrap;gap:6px}
+.wxRow button{border:1px solid rgba(139,92,255,.5);background:rgba(20,14,50,.85);color:#e9f8ff;font:inherit;font-size:.82rem;font-weight:600;padding:6px 10px;border-radius:8px;cursor:pointer}
+.wxRow button.on{border-color:#00e5ff;background:rgba(0,229,255,.2);box-shadow:0 0 10px rgba(0,229,255,.45)}
 .rv.navOn .wxChip{top:calc(env(safe-area-inset-top) + 108px);z-index:6}
 .rv.navOn .navBan,.rv.navOn .navBot,.rv.navOn .nSpd,.rv.navOn .camS{opacity:1;pointer-events:auto;transform:none}
 .rv.navOn .rvTop,.rv.navOn .rvBtns{opacity:0;pointer-events:none}
@@ -250,7 +258,13 @@ body{font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background
   <div class="navBan" id="navBan"><div class="nIc" id="nIc">⬆️</div><div class="nTx"><b id="nDist">–</b><span id="nText"></span><small id="nName"></small></div></div>
   <div class="nSpd glass" id="nSpd"><b>0</b><small>km/h</small></div>
   <div class="camS glass" id="camS"><input type="range" id="camH" min="0.5" max="4" step="0.1" value="1" aria-label="Visina kamere iza auta"><b id="camV">1×</b><button id="camBtn" aria-label="Visina kamere">📷</button></div>
-  <div class="wxChip glass" id="wxChip" hidden></div>
+  <button class="wxChip glass" id="wxChip" hidden></button>
+  <div class="wxPick glass" id="wxPick" hidden>
+    <small>Vreme</small>
+    <div class="wxRow"><button data-k="kind" data-v="">🔄 Auto</button><button data-k="kind" data-v="clear">☀️ Vedro</button><button data-k="kind" data-v="cloud">☁️ Oblačno</button><button data-k="kind" data-v="rain">🌧️ Kiša</button><button data-k="kind" data-v="storm">⛈️ Oluja</button><button data-k="kind" data-v="snow">🌨️ Sneg</button><button data-k="kind" data-v="fog">🌫️ Magla</button></div>
+    <small>Doba dana</small>
+    <div class="wxRow"><button data-k="night" data-v="">🔄 Auto</button><button data-k="night" data-v="false">☀ Dan</button><button data-k="night" data-v="true">🌙 Noć</button></div>
+  </div>
   <div class="navBot" id="navBot">
     <div class="nr"><b id="nRem">–</b><small id="nRemD"></small></div>
     <button class="nb" id="nSpeed" aria-label="Brzina simulacije">3×</button>
@@ -721,13 +735,23 @@ const RV = (() => {
   const wcode = c => c === 0 ? ["clear", "☀️", "Vedro"] : c <= 2 ? ["cloud", "⛅", "Delimično oblačno"] : c === 3 ? ["cloud", "☁️", "Oblačno"]
     : c <= 48 ? ["fog", "🌫️", "Magla"] : c <= 57 ? ["rain", "🌦️", "Rosulja"] : c <= 67 ? ["rain", "🌧️", "Kiša"] : c <= 77 ? ["snow", "🌨️", "Sneg"]
     : c <= 82 ? ["rain", "🌧️", "Pljuskovi"] : c <= 86 ? ["snow", "🌨️", "Sneg"] : ["storm", "⛈️", "Grmljavina"];
-  let LOOK = null;   // ručno izabran izgled (za pregled): {kind, night}
-  const look = () => LOOK || {kind: WX ? WX.kind : (WINTER ? "snow" : "clear"), night: WX && WX.isDay != null ? !WX.isDay : NIGHT};
+  const LOOK = {kind: null, night: null};   // null = automatski (pravo vreme i doba dana)
+  const look = () => ({kind: LOOK.kind || (WX ? WX.kind : (WINTER ? "snow" : "clear")), night: LOOK.night != null ? LOOK.night : (WX && WX.isDay != null ? !WX.isDay : NIGHT)});
+  let WXL = "";
+  const WXN = {clear: "☀️ Vedro", cloud: "☁️ Oblačno", rain: "🌧️ Kiša", storm: "⛈️ Oluja", snow: "🌨️ Sneg", fog: "🌫️ Magla"};
+  function chipText(){
+    const ch = $("wxChip"); ch.hidden = false;
+    let s = LOOK.kind ? WXN[LOOK.kind] + " · pregled" : (WXL || "🌦️ Vreme · auto");
+    if (LOOK.night != null) s += LOOK.night ? " · 🌙 noć" : " · ☀ dan";
+    ch.textContent = s + " ▾";
+    document.querySelectorAll("#wxPick button").forEach(b => { const v = b.dataset.v === "" ? null : b.dataset.v;
+      b.classList.toggle("on", b.dataset.k === "kind" ? v === LOOK.kind : (v == null ? LOOK.night == null : String(LOOK.night) === v)); });
+  }
   const precipKind = () => { const k = look().kind; return ["rain", "snow", "storm"].includes(k) ? k : null; };
   const windK = () => WX ? Math.min(3, .5 + WX.wind / 15) : 1;
   function mkParticles(){
-    const k = precipKind(), n = k === "snow" ? 60 : k ? 90 : 0;   // manje čestica = lakše za telefon
-    flakes = Array.from({length: n}, () => ({x: Math.random() * W, y: Math.random() * H, r: .8 + Math.random() * 1.8,
+    const k = precipKind(), n = k === "snow" ? 150 : k === "storm" ? 240 : k ? 190 : 0;
+    flakes = Array.from({length: n}, () => ({x: Math.random() * W, y: Math.random() * H, r: 1.1 + Math.random() * 2.4,
       v: k === "snow" ? 18 + Math.random() * 30 : 520 + Math.random() * 320, p: Math.random() * 9}));
   }
   async function loadWeather(c){
@@ -736,8 +760,7 @@ const RV = (() => {
       const cu = j.current; if (!cu) return;
       const w = wcode(cu.weather_code);
       WX = {kind: w[0], temp: cu.temperature_2m, cloud: cu.cloud_cover, wind: cu.wind_speed_10m, isDay: cu.is_day};
-      const chip = $("wxChip"); chip.hidden = false;
-      chip.textContent = `${w[1]} ${w[2]} · ${Math.round(cu.temperature_2m)}°C · vetar ${Math.round(cu.wind_speed_10m)} km/h`;
+      WXL = `${w[1]} ${w[2]} · ${Math.round(cu.temperature_2m)}°C · vetar ${Math.round(cu.wind_speed_10m)} km/h`; chipText();
       mkParticles(); NC2 = null;
     } catch (e) { /* bez vremena: ostaje sezonski izgled */ }
   }
@@ -1086,13 +1109,22 @@ const RV = (() => {
         ctx.fillRect(f.x, f.y, f.r * 1.4, f.r * 1.4);
       });
     } else if (pk){
-      ctx.strokeStyle = NV.on && NC2 ? NC2.th.rain : "rgba(0,229,255,.32)"; ctx.lineWidth = 1; ctx.beginPath();
+      ctx.strokeStyle = NV.on && NC2 ? NC2.th.rain : "rgba(0,229,255,.45)"; ctx.lineWidth = 1.3; ctx.beginPath();
+      const sl = 3 + windK() * 2;
       flakes.forEach(f => {
         if (!RM){ f.y += f.v * dt; f.x -= 60 * dt * windK(); }
-        if (f.y > H + 10 || f.x < -10){ f.y = -14; f.x = Math.random() * (W + 80); }
-        ctx.moveTo(f.x, f.y); ctx.lineTo(f.x + 2.5, f.y - 13);
+        if (f.y > H + 10 || f.x < -10){ f.y = -20; f.x = Math.random() * (W + 80); }
+        const L = 14 + f.r * 4; ctx.moveTo(f.x, f.y); ctx.lineTo(f.x + sl, f.y - L);
       });
       ctx.stroke();
+      if (NV.on && NC2 && !RM){   // kapi prskaju po tlu
+        const hz = NC2.hor; NC2.spl = NC2.spl || [];
+        while (NC2.spl.length < (pk === "storm" ? 34 : 24)) NC2.spl.push({x: Math.random() * W, y: hz + (H - hz) * (.15 + Math.random() * .85), a: Math.random() * .45});
+        ctx.strokeStyle = NC2.th.rain; ctx.lineWidth = 1; ctx.beginPath();
+        NC2.spl.forEach(s => { s.a += dt; if (s.a > .45){ s.a = 0; s.x = Math.random() * W; s.y = hz + (H - hz) * (.15 + Math.random() * .85); }
+          const k = (s.y - hz) / (H - hz), r = (2 + 9 * s.a / .45) * (.4 + k); ctx.moveTo(s.x + r, s.y); ctx.ellipse(s.x, s.y, r, r * .35, 0, 0, 7); });
+        ctx.stroke();
+      }
     }
     if (vignette && !(NV.on && NC2 && !NC2.th.vig)){ ctx.fillStyle = vignette; ctx.fillRect(0, 0, W, H); }
   }
@@ -1160,13 +1192,13 @@ const RV = (() => {
       stEdge: "rgba(139,92,255,.75)", st: "#1a1440", rEdge: "rgba(255,43,214,.8)", road: "#140f36",
       wall: "#211a4e", roof: "#2e2470", roofEdge: "rgba(0,229,255,.55)", lab: "#eae2ff", labS: "rgba(7,6,26,.95)",
       hor: "rgba(0,229,255,.35)", stars: 1, body: "moon", clouds: 0, cloud: "40,30,80", fog: 0,
-      rain: "rgba(0,229,255,.35)", snow: "rgba(233,248,255,.85)", vig: true
+      rain: "rgba(130,240,255,.6)", snow: "rgba(240,250,255,.95)", vig: true
     } : {
       sky: ["#3b5bdb", "#f7a8e0"], ground: ["#e6dcfa", "#dbd1f6", "#cfc4f0"], haze: "246,214,240",
       stEdge: "rgba(122,92,255,.85)", st: "#f6f2ff", rEdge: "rgba(255,43,214,.9)", road: "#2b2257",
       wall: "#b3a5ea", roof: "#efe9ff", roofEdge: "rgba(110,80,240,.8)", lab: "#2a1f5c", labS: "rgba(255,255,255,.95)",
       hor: "rgba(255,255,255,.7)", stars: 0, body: "sun", clouds: 0, cloud: "255,255,255", fog: 0,
-      rain: "rgba(60,55,140,.45)", snow: "rgba(170,180,225,.95)", vig: false
+      rain: "rgba(45,40,130,.6)", snow: "rgba(150,160,215,1)", vig: false
     };
     const dark = {lab: "#ffffff", labS: "rgba(30,25,60,.9)"};
     const O = {
@@ -1215,7 +1247,7 @@ const RV = (() => {
     const ground = ctx.createLinearGradient(0, hor, 0, H); ground.addColorStop(0, th.ground[0]); ground.addColorStop(.3, th.ground[1]); ground.addColorStop(1, th.ground[2]);
     const haze = ctx.createLinearGradient(0, hor, 0, hor + (H - hor) * .3); haze.addColorStop(0, `rgba(${th.haze},1)`); haze.addColorStop(1, `rgba(${th.haze},0)`);
     let fog = null;
-    if (th.fog){ fog = ctx.createLinearGradient(0, hor, 0, H); fog.addColorStop(0, `rgba(${th.haze},1)`); fog.addColorStop(.45, `rgba(${th.haze},${th.fog})`); fog.addColorStop(1, `rgba(${th.haze},.1)`); }
+    if (th.fog){ fog = ctx.createLinearGradient(0, hor, 0, H); fog.addColorStop(0, `rgba(${th.haze},1)`); fog.addColorStop(.55, `rgba(${th.haze},${th.fog})`); fog.addColorStop(1, `rgba(${th.haze},.3)`); }
     NC2 = {hor, th, sky: cv2, ground, haze, fog, flashT: 3, flash: 0, bolt: null};
   }
   function atM(s){
@@ -1247,16 +1279,23 @@ const RV = (() => {
     stars = Array.from({length: 60}, () => ({x: Math.random(), y: Math.random() * .3, r: Math.random() * 1.3 + .3, p: Math.random() * 6}));
     rv.classList.add("navOn"); sheet.classList.remove("open"); setFollow(false);
     NV.gps = !!(origin.gps && live); NV.offT = 0; NV.rerouting = false; NV.reMsg = 0; $("nSpeed").textContent = origin.gps ? "📡" : NV.mult + "×";
-    NV.lastUi = 0;
+    NV.lastUi = 0; NV.lastRe = -1e9; NV.sMax = 0; NV.wrongT = 0; NV.wrong = false; NV.tail = 0;
+    keepAwake(true);
   }
-  function navStop(){ NV.on = false; camClose(); rv.classList.remove("navOn"); }
+  function navStop(){ NV.on = false; camClose(); rv.classList.remove("navOn"); keepAwake(false); }
 
   function navUpdate(dt){
     if (live && origin.gps){
       const p = R.toM(live.lon, live.lat), n = R.nearestS(p);
       NV.gps = true; NV.off = n.d > 45;
       NV.offT = NV.off ? NV.offT + dt : 0;
-      if (NV.offT > 4 && !NV.rerouting && performance.now() - NV.lastRe > 12000) reroute();
+      // pogrešan smer: vraćaš se nazad po ruti, ili se krećeš suprotno od pravca rute
+      NV.sMax = Math.max(NV.sMax, n.s);
+      const hdR = headingAt(n.s), moving = (live.speed || 0) > 1.5;
+      const against = live.bear != null && Math.cos(hdR) * Math.sin(live.bear) + Math.sin(hdR) * -Math.cos(live.bear) < -.5;
+      NV.wrong = !NV.off && moving && (n.s < NV.sMax - 30 || against);
+      NV.wrongT = NV.wrong ? NV.wrongT + dt : 0;
+      if ((NV.offT > 4 || NV.wrongT > 4) && !NV.rerouting && performance.now() - NV.lastRe > 10000) reroute();
       if (!NV.off) NV.s += (n.s - NV.s) * (1 - Math.pow(.05, dt));
       if (NV.s >= R.LM - 25 && n.d < 40) NV.arrived = true;
       NV.spd = live.speed != null ? live.speed : NV.spd;
@@ -1284,6 +1323,7 @@ const RV = (() => {
     const nx = R.steps.find(x => x.sM > NV.s + 2);
     if (NV.rerouting){ $("nIc").textContent = "🔄"; $("nDist").textContent = "Nova ruta…"; $("nText").textContent = "Računam put od tvoje pozicije"; $("nName").textContent = ""; return; }
     if (performance.now() - NV.reMsg < 3500){ $("nIc").textContent = "✅"; $("nDist").textContent = "Ruta preračunata"; $("nText").textContent = fmtDur(raw.route.duration) + " · " + fmtDist(raw.route.distance); $("nName").textContent = ""; return; }
+    if (NV.wrong && NV.wrongT > 1.5){ $("nIc").textContent = "↩️"; $("nDist").textContent = "Pogrešan smer"; $("nText").textContent = "Računam novu rutu u tvom smeru…"; $("nName").textContent = ""; return; }
     if (NV.off){ $("nIc").textContent = "⚠️"; $("nDist").textContent = "Van rute"; $("nText").textContent = "Vrati se na plavu liniju"; $("nName").textContent = ""; return; }
     if (!nx || NV.arrived){ $("nIc").textContent = raw.pump.icon || "⛽"; $("nDist").textContent = NV.arrived ? "Stigli ste!" : fmtDist(rem); $("nText").textContent = raw.pump.name; $("nName").textContent = raw.pump.price != null ? raw.pump.price.toFixed(3).replace(".", ",") + " €/l" : ""; return; }
     const [ic, tx] = stepInfo(nx.s, raw.pump.name);
@@ -1301,7 +1341,7 @@ const RV = (() => {
     const HcF = 60 + 50 * NV.h, B = 170 - 100 * e, Hc = 240 - (240 - HcF) * e;
     const hor = NC2.hor, carY = H * .7, F = (carY - hor) * B / Hc;
     // ruta kao gusti niz tačaka na svaka 2 m (na fiksnoj mreži, da ne treperi), pa izglađena
-    const ST = 2, sA = Math.max(0, Math.floor((NV.s - B - 30) / ST) * ST), sB = Math.min(R.LM, NV.s + 690), rp = [], rs = [];
+    const ST = 2, sA = Math.max(0, Math.floor((NV.s - Math.max(B + 30, 125)) / ST) * ST), sB = Math.min(R.LM, NV.s + 690), rp = [], rs = [];
     for (let s = sA; s < sB; s += ST){ const p = atM(s); rp.push({x: p.x, y: p.y}); rs.push(s); }
     { const p = atM(sB); rp.push({x: p.x, y: p.y}); rs.push(sB); }
     for (let it = 0; it < 6; it++){ let prev = rp[0]; for (let i = 1; i < rp.length - 1; i++){ const cur = {x: rp[i].x, y: rp[i].y}; rp[i].x = (prev.x + 2 * cur.x + rp[i + 1].x) / 4; rp[i].y = (prev.y + 2 * cur.y + rp[i + 1].y) / 4; prev = cur; } }
@@ -1433,7 +1473,7 @@ const RV = (() => {
     const tri = [[6.5, 0], [-3.4, 4.4], [-1.3, 0], [-3.4, -4.4]].map(([u, v]) => ({x: c.x + fx * u + ux * v, y: c.y + fy * u + uy * v}));
     const path = hh => { ctx.beginPath(); tri.forEach((p, i) => { const s = sc(pj(p.x, p.y), hh); i ? ctx.lineTo(s.x, s.y) : ctx.moveTo(s.x, s.y); }); ctx.closePath(); };
     // rep komete: prati pređeni put, dužina raste sa brzinom, sužava se i nestaje
-    NV.tail = (NV.tail || 10) + ((10 + Math.min(45, NV.spd * 3.2)) - (NV.tail || 10)) * Math.min(1, dt * 2);
+    NV.tail = (NV.tail || 20) + ((20 + Math.min(90, (NV.spd || 0) * 6.4)) - (NV.tail || 20)) * Math.min(1, dt * 2);
     const tp = []; for (let i = kC; i >= 0 && rs[i] > NV.s - NV.tail; i--) tp.push(rp[i]);
     tp.reverse(); tp.push({x: c.x - cs * 1.2, y: c.y - sn * 1.2});
     if (tp.length >= 3){
@@ -1451,11 +1491,11 @@ const RV = (() => {
     drawSky(dt);
     if (th.flash){   // oluja: povremena munja
       NC2.flashT -= dt;
-      if (NC2.flashT <= 0 && !RM){ NC2.flashT = 4 + Math.random() * 6; NC2.flash = 1;
+      if (NC2.flashT <= 0 && !RM){ NC2.flashT = 2.5 + Math.random() * 4; NC2.flash = 1;
         let x = W * (.15 + Math.random() * .7), y = 0; NC2.bolt = [[x, y]]; while (y < hor){ y += 8 + Math.random() * 14; x += (Math.random() - .5) * 26; NC2.bolt.push([x, Math.min(y, hor)]); } }
       if (NC2.flash > 0){
-        ctx.fillStyle = `rgba(220,210,255,${NC2.flash * .35})`; ctx.fillRect(0, 0, W, H);
-        ctx.strokeStyle = `rgba(255,255,255,${NC2.flash})`; ctx.lineWidth = 2; ctx.beginPath(); NC2.bolt.forEach(([x, y], i) => i ? ctx.lineTo(x, y) : ctx.moveTo(x, y)); ctx.stroke();
+        ctx.fillStyle = `rgba(225,215,255,${NC2.flash * .5})`; ctx.fillRect(0, 0, W, H);
+        ctx.strokeStyle = `rgba(255,255,255,${NC2.flash})`; ctx.lineWidth = 3; ctx.beginPath(); NC2.bolt.forEach(([x, y], i) => i ? ctx.lineTo(x, y) : ctx.moveTo(x, y)); ctx.stroke();
         NC2.flash = Math.max(0, NC2.flash - dt * 2.6);
       }
     }
@@ -1465,13 +1505,14 @@ const RV = (() => {
     NV.rerouting = true; NV.lastRe = performance.now(); NV.lastUi = 0;
     try {
       const d = raw.pump;
-      const url = `https://router.project-osrm.org/route/v1/driving/${live.lon},${live.lat};${d.pos.lon},${d.pos.lat}?overview=full&geometries=geojson&steps=true`;
+      const bq = live.bear != null && (live.speed || 0) > 1.5 ? `&bearings=${Math.round((live.bear * 180 / Math.PI + 360) % 360)},60;` : "";
+      const url = `https://router.project-osrm.org/route/v1/driving/${live.lon},${live.lat};${d.pos.lon},${d.pos.lat}?overview=full&geometries=geojson&steps=true${bq}`;
       const j = await getJson(url);
       if (j.code !== "Ok" || !j.routes || !j.routes.length) throw new Error("nema rute");
       if (!NV.on || !raw || raw.pump !== d) return;
       raw.route = j.routes[0];
       build(); genNav(); renderSteps(); loadStreets(d);
-      NV.s = 0; NV.off = false; NV.offT = 0; NV.arrived = false; NV.hd = headingAt(0); NV.reMsg = performance.now();
+      NV.s = 0; NV.off = false; NV.offT = 0; NV.arrived = false; NV.hd = headingAt(0); NV.reMsg = performance.now(); NV.sMax = 0; NV.wrongT = 0; NV.wrong = false;
       if (navigator.vibrate) try { navigator.vibrate(120); } catch (e) {}
     } catch (e) {
       /* pokušaće ponovo za 12 s ako si i dalje van rute */
@@ -1577,7 +1618,7 @@ const RV = (() => {
     $("rvLoad").classList.remove("hide"); $("rvLoadTx").textContent = "Računam rutu…";
     rv.style.setProperty("--peek", "120px");
     loadWeather(center);
-    resize(); requestAnimationFrame(() => rv.classList.add("show"));
+    resize(); requestAnimationFrame(() => rv.classList.add("show")); chipText(); $("wxPick").hidden = true;
     if (!raf){ last = 0; raf = requestAnimationFrame(frame); }
     try {
       const url = `https://router.project-osrm.org/route/v1/driving/${center.lon},${center.lat};${d.pos.lon},${d.pos.lat}?overview=full&geometries=geojson&steps=true`;
@@ -1589,13 +1630,33 @@ const RV = (() => {
       const s0 = RM ? 1 : 1.35; cam = {s: s0, x: W / 2 * (1 - s0), y: H / 2 * (1 - s0)}; camTo = {s: 1, x: 0, y: 0};
       $("rvLoad").classList.add("hide");
       if (origin.gps && navigator.geolocation)
-        watchId = navigator.geolocation.watchPosition(p => live = {lat: p.coords.latitude, lon: p.coords.longitude, speed: p.coords.speed}, () => {}, {enableHighAccuracy: true});
+        watchId = navigator.geolocation.watchPosition(onGps, () => {}, {enableHighAccuracy: true, maximumAge: 1000});
     } catch (e){
       $("rvLoadTx").textContent = "Ruta trenutno nije dostupna (" + e.message + ").";
       rv.querySelector(".rvLoad .spinner").style.display = "none";
       $("rvDur").textContent = "–";
     }
   }
+  function onGps(p){
+    const L = {lat: p.coords.latitude, lon: p.coords.longitude, speed: p.coords.speed, t: Date.now(), bear: null};
+    if (live){
+      const kx = 111320 * Math.cos(L.lat * Math.PI / 180), dx = (L.lon - live.lon) * kx, dy = (L.lat - live.lat) * 110540, dM = Math.hypot(dx, dy), dS = (L.t - live.t) / 1000;
+      if ((L.speed == null || isNaN(L.speed)) && dS > .5) L.speed = dM / dS;
+      L.bear = dM > 4 ? Math.atan2(dx, dy) : live.bear;   // pravac kretanja (radijani od severa, u smeru kazaljke)
+      if (dM <= 4){ L.lat = live.lat; L.lon = live.lon; L.t = live.t; L.speed = L.speed != null ? L.speed : live.speed; }
+    }
+    if (p.coords.heading != null && !isNaN(p.coords.heading) && (L.speed || 0) > 2) L.bear = p.coords.heading * Math.PI / 180;
+    live = L;
+  }
+  // ekran ne sme da se ugasi tokom navigacije
+  let wakeLock = null;
+  async function keepAwake(on){
+    try {
+      if (on && !wakeLock && navigator.wakeLock && document.visibilityState === "visible"){ wakeLock = await navigator.wakeLock.request("screen"); wakeLock.addEventListener("release", () => { wakeLock = null; }); }
+      if (!on && wakeLock){ await wakeLock.release(); wakeLock = null; }
+    } catch (e) {}
+  }
+  document.addEventListener("visibilitychange", () => { if (NV.on) keepAwake(true); });
   function close(){
     navStop(); rv.classList.remove("show"); document.body.style.overflow = "";
     if (watchId != null){ navigator.geolocation.clearWatch(watchId); watchId = null; live = null; }
@@ -1603,7 +1664,13 @@ const RV = (() => {
       rv.querySelector(".rvLoad .spinner").style.display = ""; }, 350);
   }
   // ručni izbor izgleda (za pregled): RV.setLook("rain", true); RV.setLook() vraća pravo vreme
-  function setLook(kind, night){ LOOK = kind ? {kind, night: !!night} : null; NC2 = null; mkParticles(); }
+  function setLook(kind, night){ LOOK.kind = kind || null; LOOK.night = night == null ? null : !!night; NC2 = null; mkParticles(); chipText(); }
+  $("wxChip").onclick = e => { e.stopPropagation(); $("wxPick").hidden = !$("wxPick").hidden; chipText(); };
+  $("wxPick").onclick = e => { e.stopPropagation(); const b = e.target.closest("button"); if (!b) return;
+    const v = b.dataset.v === "" ? null : b.dataset.v;
+    if (b.dataset.k === "kind") LOOK.kind = v; else LOOK.night = v == null ? null : v === "true";
+    NC2 = null; mkParticles(); chipText(); };
+  cv.addEventListener("pointerdown", () => { $("wxPick").hidden = true; });
   return {open, setLook};
 })();
 </script>
