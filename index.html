@@ -1,10 +1,10 @@
 <!DOCTYPE html>
-<html lang="sr">
+<html lang="en">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#07061a">
-<title>Cene goriva u blizini</title>
+<title>Gas stations nearby</title>
 <style>
 :root{
   --bg:#f2f4f8;--card:#ffffff;--text:#121826;--muted:#6b7385;--line:#e5e8ef;
@@ -38,10 +38,10 @@ body{font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background
 .hero p{margin:6px 0 0;opacity:.85;font-size:.92rem}
 </style>
 <header class="hero">
-  <button class="mapBtn" id="toMap">🗺️ Mapa</button>
+  <button class="mapBtn" id="toMap">🗺️ Map</button>
   <div class="wrap" style="padding:0">
-    <h1>⛽ Cene goriva</h1>
-    <p>Najjeftinije pumpe u tvojoj blizini · Austrija</p>
+    <h1>⛽ Gas stations</h1>
+    <p>Gas stations near you · prices in Austria · all of Europe</p>
   </div>
 </header>
 
@@ -71,18 +71,18 @@ body{font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background
 <main class="wrap">
   <section class="panel">
     <div class="search">
-      <input id="city" type="search" enterkeyhint="search" placeholder="Grad ili adresa, npr. Linz" autocomplete="off">
-      <button class="ibtn" id="cityBtn" aria-label="Traži">🔎</button>
-      <button class="ibtn ghost" id="geoBtn" aria-label="Moja lokacija">📍</button>
+      <input id="city" type="search" enterkeyhint="search" placeholder="City or address, e.g. Linz" autocomplete="off">
+      <button class="ibtn" id="cityBtn" aria-label="Search">🔎</button>
+      <button class="ibtn ghost" id="geoBtn" aria-label="My location">📍</button>
     </div>
     <div class="seg" id="fuelSeg">
       <span class="pill"></span>
-      <button data-f="DIE" class="on">Dizel</button>
+      <button data-f="DIE" class="on">Diesel</button>
       <button data-f="SUP">Super 95</button>
       <button data-f="GAS">CNG</button>
     </div>
-    <div class="rad">Radijus <input id="radius" type="range" min="2" max="20" step="1" value="10"><b id="radVal">10 km</b></div>
-    <div class="status" id="status">Upiši grad ili pritisni 📍 za svoju lokaciju.</div>
+    <div class="rad">Radius <input id="radius" type="range" min="2" max="20" step="1" value="10"><b id="radVal">10 km</b></div>
+    <div class="status" id="status">Enter a city or tap 📍 for your location.</div>
     <div class="progress" id="prog"><i></i></div>
   </section>
 
@@ -103,13 +103,13 @@ body{font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background
 </style>
   <section id="overview" hidden>
     <div class="stats">
-      <div class="stat g"><small>Najjeftinije</small><strong id="sMin">–</strong></div>
-      <div class="stat" style="animation-delay:.05s"><small>Prosek</small><strong id="sAvg">–</strong></div>
-      <div class="stat b" style="animation-delay:.1s"><small>Najskuplje</small><strong id="sMax">–</strong></div>
+      <div class="stat g"><small>Cheapest</small><strong id="sMin">–</strong></div>
+      <div class="stat" style="animation-delay:.05s"><small>Average</small><strong id="sAvg">–</strong></div>
+      <div class="stat b" style="animation-delay:.1s"><small>Highest</small><strong id="sMax">–</strong></div>
     </div>
     <div class="save" id="save"></div>
     <div class="chart">
-      <h3>Raspodela cena</h3>
+      <h3>Price distribution</h3>
       <div class="hist" id="hist"></div>
       <div class="histx"><span id="hMin"></span><span id="hMax"></span></div>
     </div>
@@ -127,7 +127,7 @@ body{font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background
   animation:fadeUp .45s ease both;border:2px solid transparent;transition:transform .2s}
 .st:active{transform:scale(.985)}
 .st.best{border-color:var(--good)}
-.st.best::before{content:"🏆 Najbolja cena";position:absolute;top:0;right:0;background:var(--good);color:#fff;font-size:.7rem;font-weight:700;padding:4px 10px;border-radius:0 0 0 12px}
+.st.best::before{content:"🏆 Best price";position:absolute;top:0;right:0;background:var(--good);color:#fff;font-size:.7rem;font-weight:700;padding:4px 10px;border-radius:0 0 0 12px}
 .top{display:flex;gap:12px;align-items:flex-start}
 .rank{flex:0 0 34px;height:34px;border-radius:11px;display:grid;place-items:center;font-weight:800;font-size:.9rem;background:var(--chip);color:var(--muted)}
 .st.best .rank{background:var(--good);color:#fff;animation:pulse 2s ease-in-out infinite}
@@ -154,13 +154,13 @@ body{font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background
 </style>
   <section id="results" hidden>
     <div class="bar">
-      <button class="chip on" data-s="price">💶 Cena</button>
-      <button class="chip" data-s="dist">📏 Udaljenost</button>
+      <button class="chip on" data-s="price">💶 Price</button>
+      <button class="chip" data-s="dist">📏 Distance</button>
       <span class="sp"></span>
-      <button class="chip" id="openOnly">Samo otvorene</button>
+      <button class="chip" id="openOnly">Open only</button>
     </div>
     <div class="list" id="list"></div>
-    <p class="note">Po austrijskom zakonu E-Control objavljuje cene samo za najjeftinije pumpe u oblasti, pa neke nemaju cenu. Podaci: E-Control Spritpreisrechner · Geokodiranje i rute: OpenStreetMap / OSRM.</p>
+    <p class="note">Prices are shown in Austria (E-Control publishes only the cheapest stations in an area, so some have no price). Elsewhere in Europe stations and opening hours come from OpenStreetMap. Data: E-Control Spritpreisrechner · OpenStreetMap / Nominatim / OSRM · all free.</p>
   </section>
 </main>
 
@@ -229,6 +229,16 @@ body{font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background
 .camS button{flex:0 0 46px;height:46px;border:0;background:none;font-size:1.2rem;cursor:pointer;color:#fff}
 .wxChip{position:absolute;z-index:3;left:12px;top:calc(env(safe-area-inset-top) + 76px);font-size:.8rem;font-weight:600;padding:7px 12px;border-radius:99px;animation:fadeUp .5s ease both}
 .wxChip[hidden]{display:none}
+.neoPop .maplibregl-popup-content{background:#100c2a;color:#e9f8ff;border:1px solid #00e5ff;border-radius:10px;box-shadow:0 0 18px rgba(0,229,255,.35);padding:10px 12px 12px;font-family:Rajdhani,system-ui,sans-serif}
+.neoPop .maplibregl-popup-tip{border-top-color:#00e5ff!important;border-bottom-color:#00e5ff!important}
+.neoPop .maplibregl-popup-close-button{color:#e9f8ff;font-size:18px;padding:2px 7px}
+.poiBox small{display:block;font-size:.72rem;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:#a99cff}
+.poiBox b{display:block;font-size:1.05rem;margin:2px 18px 6px 0;line-height:1.2}
+.poiBox .oh{font-size:.9rem;display:flex;flex-direction:column;gap:3px}
+.poiBox .oh i{font-style:normal;font-weight:700}.poiBox .oh i.on{color:#39ff88}.poiBox .oh i.off{color:#ff5c8a}.poiBox .oh i.unk{color:#ffe600}
+.poiBox .raw{color:#c9c2ee;font-size:.82rem;line-height:1.35}
+.poiBox .spinner{width:12px;height:12px;display:inline-block;vertical-align:-2px}
+.poiGo{margin-top:9px;width:100%;border:0;border-radius:8px;padding:8px;font:inherit;font-weight:700;color:#03121a;background:linear-gradient(90deg,#00e5ff,#39ff88);cursor:pointer}
 .wxChip{border:0;color:inherit;font-family:inherit;cursor:pointer}
 .wxPick{position:absolute;z-index:7;left:12px;right:12px;top:calc(env(safe-area-inset-top) + 116px);padding:10px 12px;border-radius:10px;display:flex;flex-direction:column;gap:6px;opacity:1!important;pointer-events:auto}
 .rv.navOn .wxPick{top:calc(env(safe-area-inset-top) + 148px)}
@@ -244,38 +254,38 @@ body{font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background
 </style>
 <div class="rv" id="rv" hidden>
   <canvas id="rvCanvas"></canvas>
-  <div class="rvLoad" id="rvLoad"><span class="spinner"></span><span id="rvLoadTx">Računam rutu…</span></div>
+  <div class="rvLoad" id="rvLoad"><span class="spinner"></span><span id="rvLoadTx">Calculating route…</span></div>
   <div class="rvTop glass">
-    <div class="t"><b id="rvName">Pumpa</b><small id="rvAddr"></small></div>
-    <button class="rvX" id="rvClose" aria-label="Zatvori">✕</button>
+    <div class="t"><b id="rvName">Station</b><small id="rvAddr"></small></div>
+    <button class="rvX" id="rvClose" aria-label="Close">✕</button>
   </div>
   <div class="rvBtns">
-    <button class="glass" id="rvIn" aria-label="Uvećaj">＋</button>
-    <button class="glass" id="rvOut" aria-label="Umanji">－</button>
-    <button class="glass" id="rvFit" aria-label="Cela ruta">🗺️</button>
-    <button class="glass" id="rvFollow" aria-label="Prati auto">🚗</button>
+    <button class="glass" id="rvIn" aria-label="Zoom in">＋</button>
+    <button class="glass" id="rvOut" aria-label="Zoom out">－</button>
+    <button class="glass" id="rvFit" aria-label="Whole route">🗺️</button>
+    <button class="glass" id="rvFollow" aria-label="Follow">🚗</button>
   </div>
   <div class="navBan" id="navBan"><div class="nIc" id="nIc">⬆️</div><div class="nTx"><b id="nDist">–</b><span id="nText"></span><small id="nName"></small></div></div>
   <div class="nSpd glass" id="nSpd"><b>0</b><small>km/h</small></div>
-  <div class="camS glass" id="camS"><input type="range" id="camH" min="0.5" max="4" step="0.1" value="1" aria-label="Visina kamere iza auta"><b id="camV">1×</b><button id="camBtn" aria-label="Visina kamere">📷</button></div>
+  <div class="camS glass" id="camS"><input type="range" id="camH" min="0.5" max="4" step="0.1" value="1" aria-label="Camera height"><b id="camV">1×</b><button id="camBtn" aria-label="Camera height">📷</button></div>
   <button class="wxChip glass" id="wxChip" hidden></button>
   <div class="wxPick glass" id="wxPick" hidden>
-    <small>Vreme</small>
-    <div class="wxRow"><button data-k="kind" data-v="">🔄 Auto</button><button data-k="kind" data-v="clear">☀️ Vedro</button><button data-k="kind" data-v="cloud">☁️ Oblačno</button><button data-k="kind" data-v="rain">🌧️ Kiša</button><button data-k="kind" data-v="storm">⛈️ Oluja</button><button data-k="kind" data-v="snow">🌨️ Sneg</button><button data-k="kind" data-v="fog">🌫️ Magla</button></div>
-    <small>Doba dana</small>
-    <div class="wxRow"><button data-k="night" data-v="">🔄 Auto</button><button data-k="night" data-v="false">☀ Dan</button><button data-k="night" data-v="true">🌙 Noć</button></div>
+    <small>Weather</small>
+    <div class="wxRow"><button data-k="kind" data-v="">🔄 Auto</button><button data-k="kind" data-v="clear">☀️ Clear</button><button data-k="kind" data-v="cloud">☁️ Cloudy</button><button data-k="kind" data-v="rain">🌧️ Rain</button><button data-k="kind" data-v="storm">⛈️ Storm</button><button data-k="kind" data-v="snow">🌨️ Snow</button><button data-k="kind" data-v="fog">🌫️ Fog</button></div>
+    <small>Time of day</small>
+    <div class="wxRow"><button data-k="night" data-v="">🔄 Auto</button><button data-k="night" data-v="false">☀ Day</button><button data-k="night" data-v="true">🌙 Night</button></div>
   </div>
   <div class="navBot" id="navBot">
     <div class="nr"><b id="nRem">–</b><small id="nRemD"></small></div>
-    <button class="nb" id="nSpeed" aria-label="Brzina simulacije">3×</button>
-    <button class="nb ex" id="nExit">Kraj</button>
+    <button class="nb" id="nSpeed" aria-label="Simulation speed">3×</button>
+    <button class="nb ex" id="nExit">End</button>
   </div>
   <div class="sheet" id="rvSheet">
     <div class="sumTap" id="rvSum">
       <div class="grab"></div>
       <div class="sumrow"><span class="big" id="rvDur">–</span><span class="mid" id="rvDist"></span><span class="eta" id="rvEta"></span></div>
       <div class="from" id="rvFrom"></div>
-      <button class="navGo" id="navGo">🧭 Kreni — navigacija</button>
+      <button class="navGo" id="navGo">🧭 Start navigation</button>
     </div>
     <div class="steps" id="rvSteps"></div>
   </div>
@@ -395,20 +405,20 @@ body{background:#07061a;background-image:linear-gradient(rgba(0,229,255,.045) 1p
   <div id="map"></div>
   <div class="hTop">
     <div class="search">
-      <input id="hCity" type="search" enterkeyhint="search" placeholder="Grad ili adresa, npr. Linz" autocomplete="off">
-      <button class="ibtn" id="hSearch" aria-label="Traži">🔎</button>
-      <button class="ibtn ghost" id="hGeo" aria-label="Moja lokacija">📍</button>
+      <input id="hCity" type="search" enterkeyhint="search" placeholder="City or address, e.g. Linz" autocomplete="off">
+      <button class="ibtn" id="hSearch" aria-label="Search">🔎</button>
+      <button class="ibtn ghost" id="hGeo" aria-label="My location">📍</button>
     </div>
     <div class="search" style="margin-top:8px">
-      <input id="hDest" type="search" enterkeyhint="go" placeholder="🏁 Cilj: adresa ili mesto" autocomplete="off">
-      <button class="ibtn" id="hDestBtn" aria-label="Postavi cilj">🏁</button>
+      <input id="hDest" type="search" enterkeyhint="go" placeholder="🏁 Destination: address or place" autocomplete="off">
+      <button class="ibtn" id="hDestBtn" aria-label="Set destination">🏁</button>
     </div>
-    <div class="hRad">Radijus <input id="hRad" type="range" min="2" max="20" step="1" value="10"><b id="hRadV">10 km</b></div>
+    <div class="hRad">Radius <input id="hRad" type="range" min="2" max="20" step="1" value="10"><b id="hRadV">10 km</b></div>
     <div class="status" id="hStatus"></div>
   </div>
   <div class="hBot">
-    <div class="hHint">📍 = start · dodirni mapu za 🏁 cilj · dugo drži za novi start</div>
-    <div class="hBtns"><button class="hGo" id="hGo">⛽ Gorivo</button><button class="hGo hRoute" id="hRoute" hidden>🧭 Do cilja</button></div>
+    <div class="hHint">📍 = start · tap the map for 🏁 destination · long-press for a new start</div>
+    <div class="hBtns"><button class="hGo" id="hGo">⛽ Gas stations</button><button class="hGo hRoute" id="hRoute" hidden>🧭 To destination</button></div>
   </div>
 </div>
 <script>
@@ -435,7 +445,47 @@ function setStatus(t, mode){
 }
 function progress(p){ $("prog").classList.toggle("show", p != null && p < 1); $("prog").firstChild.style.width = ((p || 0) * 100) + "%"; }
 function setBusy(b){ busy = b; ["cityBtn","geoBtn"].forEach(id => $(id).disabled = b); }
-const eur = v => v.toFixed(3).replace(".", ",") + " €";
+const eur = v => v.toFixed(3) + " €";
+/* ---------- radno vreme (OSM "opening_hours"): najčešći oblici; ostalo se samo ispiše ---------- */
+const OH = (() => {
+  const D = ["Su", "Mo", "Tu", "We", "Th", "Fr", "Sa"], DN = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
+  const tm = x => { const [h, m] = x.split(":").map(Number); return h * 60 + (m || 0); };
+  const hhmm = v => String(Math.floor(v / 60) % 24).padStart(2, "0") + ":" + String(v % 60).padStart(2, "0");
+  function parse(s){
+    if (!s) return null; s = s.trim();
+    if (s === "24/7") return Array.from({length: 7}, () => [[0, 1440]]);
+    const wk = Array.from({length: 7}, () => []);
+    for (let rule of s.split(";")){
+      rule = rule.replace(/\bPH\b(\s*(off|closed))?/g, "").replace(/\bSH\b(\s*(off|closed))?/g, "").replace(/,\s*,/g, ",").replace(/^[\s,]+|[\s,]+$/g, "");
+      if (!rule) continue;
+      const m = rule.match(/^((?:(?:Mo|Tu|We|Th|Fr|Sa|Su)(?:\s*-\s*(?:Mo|Tu|We|Th|Fr|Sa|Su))?\s*,?\s*)*)(.*)$/);
+      const dPart = m[1].replace(/[\s,]+$/, ""), tPart = m[2].trim().replace(/^,\s*/, "");
+      const days = [];
+      if (!dPart) for (let i = 0; i < 7; i++) days.push(i);
+      else for (const seg of dPart.split(",")){ const [a, b] = seg.split("-").map(x => D.indexOf(x.trim())); if (a < 0) return null;
+        if (b == null || b < 0) days.push(a); else for (let i = a; ; i = (i + 1) % 7){ days.push(i); if (i === b) break; } }
+      let iv = [];
+      if (/^(off|closed)$/i.test(tPart)) iv = [];
+      else if (!tPart) iv = [[0, 1440]];
+      else for (const seg of tPart.split(",")){
+        const r = seg.trim().match(/^(\d{1,2}:\d{2})\s*-\s*(\d{1,2}:\d{2})\+?$/); if (!r) return null;
+        let a = tm(r[1]), b = tm(r[2]); if (b <= a) b += 1440; iv.push([a, b]); }
+      days.forEach(d => wk[d] = iv);
+    }
+    return wk;
+  }
+  // stanje sada: {open, text}; null = ne može da se izračuna
+  function status(s, now = new Date()){
+    const wk = parse(s); if (!wk) return null;
+    const d = now.getDay(), t = now.getHours() * 60 + now.getMinutes();
+    for (const [a, b] of wk[d]) if (t >= a && t < b) return {open: true, text: b >= 1440 && a === 0 && wk[(d + 1) % 7].some(x => x[0] === 0) ? "Open 24 hours" : "Open now · closes " + hhmm(b)};
+    for (const [a, b] of wk[(d + 6) % 7]) if (b > 1440 && t < b - 1440) return {open: true, text: "Open now · closes " + hhmm(b - 1440)};
+    for (let k = 0; k < 7; k++){ const dd = (d + k) % 7, list = wk[dd].filter(x => k > 0 || x[0] > t).sort((x, y) => x[0] - y[0]);
+      if (list.length) return {open: false, text: "Closed · opens " + (k === 0 ? "" : k === 1 ? "tomorrow " : DN[dd] + " ") + hhmm(list[0][0])}; }
+    return {open: false, text: "Closed"};
+  }
+  return {status, isOpen: s => { const r = status(s); return r ? r.open : null; }};
+})();
 const esc = s => String(s ?? "").replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
 
 function countUp(el, to, fmt){
@@ -485,16 +535,55 @@ let routeIdx = null;
 async function tryRoute(i, url){
   const r = await fetch(ROUTES[i](url), {cache: "no-store"});
   if (!r.ok) throw new Error("HTTP " + r.status);
-  const j = await r.json(); if (!Array.isArray(j)) throw new Error("neočekivan odgovor"); return j;
+  const j = await r.json(); if (!Array.isArray(j)) throw new Error("unexpected response"); return j;
 }
 async function fetchJson(url){
   if (routeIdx !== null) return tryRoute(routeIdx, url);
   let last = "";
   for (let i = 0; i < ROUTES.length; i++){
     try { const j = await tryRoute(i, url); routeIdx = i; return j; }
-    catch (e) { last = (i ? "proxy " + i : "direktno") + ": " + e.message; }
+    catch (e) { last = (i ? "proxy " + i : "direct") + ": " + e.message; }
   }
-  throw new Error("nijedan put ne radi (" + last + ")");
+  throw new Error("no connection works (" + last + ")");
+}
+
+/* ---------- pumpe van Austrije: OpenStreetMap (Nominatim), besplatno, bez cena ---------- */
+const inBoxAT = c => c.lat > 46.37 && c.lat < 49.02 && c.lon > 9.53 && c.lon < 17.16;
+async function inAustria(c){   // grubi okvir, pa tačna zemlja preko Nominatima (Minhen je npr. u okviru)
+  if (!inBoxAT(c)) return false;
+  try { const j = await (await fetch(`https://nominatim.openstreetmap.org/reverse?format=json&zoom=3&lat=${c.lat.toFixed(4)}&lon=${c.lon.toFixed(4)}`)).json();
+    const cc = j.address && j.address.country_code; return !cc || cc === "at"; } catch (e) { return true; }
+}
+async function osmFuel(c, R){
+  const dLat = R / 110.54, dLon = R / (111.32 * Math.cos(c.lat * Math.PI / 180));
+  const q = b => `https://nominatim.openstreetmap.org/search?format=json&extratags=1&limit=50&bounded=1&amenity=fuel&viewbox=${b.map(v => v.toFixed(5)).join(",")}`;
+  const get = async b => { const r = await fetch(q(b)); if (!r.ok) throw new Error("HTTP " + r.status); return r.json(); };
+  let res = await get([c.lon - dLon, c.lat + dLat, c.lon + dLon, c.lat - dLat]); progress(.3);
+  if (res.length >= 50){   // gusto područje: još 4 četvrtine (Nominatim dozvoljava 1 upit u sekundi)
+    const qs = [[-1, 1], [1, 1], [-1, -1], [1, -1]];
+    for (let i = 0; i < 4; i++){ await new Promise(r => setTimeout(r, 1100));
+      const [sx, sy] = qs[i], b = [c.lon + Math.min(0, sx) * dLon, c.lat + Math.max(0, sy) * dLat, c.lon + Math.max(0, sx) * dLon, c.lat + Math.min(0, sy) * dLat];
+      try { res = res.concat(await get(b)); } catch (e) {} progress(.3 + (i + 1) * .17); }
+  }
+  const seen = new Set(), out = [];
+  res.forEach(x => {
+    const id = "osm" + x.osm_type[0] + x.osm_id; if (seen.has(id)) return; seen.add(id);
+    const et = x.extratags || {}, pos = {lat: +x.lat, lon: +x.lon}, dist = haversine(c, pos); if (dist > R) return;
+    const parts = (x.display_name || "").split(",").map(s => s.trim()), hours = et.opening_hours || null;
+    out.push({id, name: x.name || et.brand || et.operator || "Gas station", pos, dist, price: null, open: OH.isOpen(hours), hours,
+      addr: parts.slice(x.name ? 1 : 0, x.name ? 4 : 3).join(", ")});
+  });
+  return out;
+}
+
+async function loadOsm(c, R){   // ostatak Evrope: pumpe iz OpenStreetMap-a
+  setStatus("Finding gas stations…", "load");
+  try {
+    data = await osmFuel(c, R); progress(null); render(true);
+    const n = data.filter(d => d.hours).length;
+    setStatus(data.length ? `${data.length} stations within ${R} km · ${n} with opening hours · prices only in Austria` : "No gas stations found here.");
+  } catch (e) { progress(null); $("results").hidden = true; setStatus("Error: " + e.message + ".", "err"); }
+  finally { setBusy(false); }
 }
 
 /* ---------- učitavanje ---------- */
@@ -507,7 +596,9 @@ async function load(c){
   center = c; setBusy(true);
   const R = +$("radius").value, pts = gridPoints(c, R);
   const url = p => `${API}?latitude=${p.lat.toFixed(5)}&longitude=${p.lon.toFixed(5)}&fuelType=${fuel}&includeClosed=true`;
-  skeleton(); setStatus("Učitavam cene…", "load"); progress(0);
+  skeleton(); progress(0); setStatus("Finding gas stations…", "load");
+  if (!(await inAustria(c))) return loadOsm(c, R);
+  setStatus("Loading prices…", "load");
   try {
     let done = 0; const tick = () => progress(++done / pts.length);
     const res = [await fetchJson(url(pts[0]))]; tick();
@@ -522,18 +613,19 @@ async function load(c){
       const po = (s.prices || []).find(p => p.fuelType === fuel) || (s.prices || [])[0], price = po ? po.amount : null;
       const prev = map.get(s.id);
       if (!prev || (prev.price == null && price != null)) map.set(s.id, {
-        id: s.id, name: s.name || "Pumpa", pos, dist, price, open: !!s.open,
+        id: s.id, name: s.name || "Gas station", pos, dist, price, open: !!s.open,
         addr: [loc.address, [loc.postalCode, loc.city].filter(Boolean).join(" ")].filter(Boolean).join(", ")
       });
     });
     data = [...map.values()];
+    if (!data.length) return await loadOsm(c, R);   // E-Control nema ništa u krugu: uzmi OpenStreetMap
     data.filter(d => d.price != null).sort((a, b) => a.price - b.price).forEach((d, i) => d.rank = i + 1);
     progress(null); render(true);
     const n = data.filter(d => d.price != null).length;
-    setStatus(data.length ? `${data.length} pumpi u krugu od ${R} km · ${n} sa cenom · ${new Date().toLocaleTimeString("de-AT",{hour:"2-digit",minute:"2-digit"})}` : "");
+    setStatus(data.length ? `${data.length} stations within ${R} km · ${n} with price · ${new Date().toLocaleTimeString("en-GB",{hour:"2-digit",minute:"2-digit"})}` : "");
   } catch (e) {
     progress(null); $("results").hidden = true;
-    setStatus("Greška: " + e.message + ". API radi samo za Austriju.", "err");
+    setStatus("Error: " + e.message + ".", "err");
   } finally { setBusy(false); }
 }
 
@@ -548,7 +640,7 @@ function render(withOverview){
     const avg = prices.reduce((a, b) => a + b, 0) / prices.length;
     countUp($("sMin"), min, eur); countUp($("sAvg"), avg, eur); countUp($("sMax"), max, eur);
     const best = priced.find(d => d.price === min);
-    $("save").innerHTML = `Na punjenju od 50 l uštediš do <b>${(span === 1 && max === min ? 0 : (max - min) * 50).toFixed(2).replace(".", ",")} €</b> ako sipaš na <b>${esc(best.name)}</b> (${best.dist.toFixed(1).replace(".", ",")} km).`;
+    $("save").innerHTML = `Filling 50 l, you save up to <b>${(span === 1 && max === min ? 0 : (max - min) * 50).toFixed(2)} €</b> at <b>${esc(best.name)}</b> (${best.dist.toFixed(1)} km).`;
     const B = 10, bins = Array(B).fill(0);
     prices.forEach(p => bins[Math.min(B - 1, Math.floor((p - min) / span * B))]++);
     const top = Math.max(...bins);
@@ -560,7 +652,7 @@ function render(withOverview){
 
   let rows = data.filter(d => !openOnly || d.open);
   rows.sort(sortKey === "dist" ? (a, b) => a.dist - b.dist : (a, b) => (a.price ?? 1e9) - (b.price ?? 1e9) || a.dist - b.dist);
-  if (!rows.length){ $("list").innerHTML = `<div class="empty">😕 Nema pumpi za prikaz.<br>Probaj veći radijus ili drugo mesto.</div>`; return; }
+  if (!rows.length){ $("list").innerHTML = `<div class="empty">😕 No stations to show.<br>Try a larger radius or another place.</div>`; return; }
 
   $("list").innerHTML = rows.map((d, i) => {
     const f = d.price != null ? (d.price - min) / span : null, isBest = d.price != null && d.price === min;
@@ -570,16 +662,16 @@ function render(withOverview){
         <div class="info">
           <div class="name">${esc(d.name)}</div>
           <div class="addr">${esc(d.addr)}</div>
-          <div class="meta"><span class="tag ${d.open ? "open" : "closed"}">${d.open ? "● Otvoreno" : "● Zatvoreno"}</span>
-            <span class="tag">📏 ${d.dist.toFixed(1).replace(".", ",")} km</span></div>
+          <div class="meta"><span class="tag ${d.open == null ? "" : d.open ? "open" : "closed"}">${d.open == null ? "◌ Hours unknown" : d.open ? "● Open" : "● Closed"}</span>
+            <span class="tag">📏 ${d.dist.toFixed(1)} km</span></div>
         </div>
         <div class="price">${d.price != null
-          ? `<b style="color:${colorFor(f)}">${d.price.toFixed(3).replace(".", ",")}</b><small>€/l${!isBest ? " · +" + ((d.price - min) * 100).toFixed(1).replace(".", ",") + " ct" : ""}</small>`
-          : `<span class="na">bez cene</span>`}</div>
+          ? `<b style="color:${colorFor(f)}">${d.price.toFixed(3)}</b><small>€/l${!isBest ? " · +" + ((d.price - min) * 100).toFixed(1) + " ct" : ""}</small>`
+          : `<span class="na">no price</span>`}</div>
       </div>
       ${d.price != null ? `<div class="meter"><i data-w="${Math.max(6, 100 - f * 85)}" style="background:${colorFor(f)}"></i></div>` : ""}
-      <div class="foot"><span>${d.price != null ? "50 l ≈ " + (d.price * 50).toFixed(2).replace(".", ",") + " €" : ""}</span>
-        <button class="nav" data-id="${esc(d.id)}">🗺️ Ruta</button></div>
+      <div class="foot"><span>${d.price != null ? "50 l ≈ " + (d.price * 50).toFixed(2) + " €" : ""}</span>
+        <button class="nav" data-id="${esc(d.id)}">🗺️ Route</button></div>
     </article>`;
   }).join("");
   requestAnimationFrame(() => requestAnimationFrame(() =>
@@ -594,23 +686,23 @@ $("openOnly").onclick = e => { openOnly = !openOnly; e.currentTarget.classList.t
 /* ---------- pretraga ---------- */
 async function searchCity(){
   const q = $("city").value.trim(); if (!q || busy) return;
-  $("city").blur(); store.set("city", q); setBusy(true); setStatus("Tražim „" + q + "“…", "load");
+  $("city").blur(); store.set("city", q); setBusy(true); setStatus("Searching for “" + q + "”…", "load");
   try {
-    const r = await fetch("https://nominatim.openstreetmap.org/search?format=json&limit=1&countrycodes=at&q=" + encodeURIComponent(q));
+    const r = await fetch("https://nominatim.openstreetmap.org/search?format=json&limit=1&countrycodes=al,ad,at,ba,be,bg,by,ch,cy,cz,de,dk,ee,es,fi,fr,gb,gr,hr,hu,ie,is,it,li,lt,lu,lv,mc,md,me,mk,mt,nl,no,pl,pt,ro,rs,se,si,sk,sm,ua,va,xk&q=" + encodeURIComponent(q));
     if (!r.ok) throw new Error("HTTP " + r.status);
     const j = await r.json(); setBusy(false);
-    if (!j.length) return setStatus("Nisam pronašao „" + q + "“ u Austriji.", "err");
+    if (!j.length) return setStatus("Couldn't find “" + q + "” in Europe.", "err");
     origin = {label: q, gps: false};
     load({lat: +j[0].lat, lon: +j[0].lon});
-  } catch (e) { setBusy(false); setStatus("Pretraga ne radi (" + e.message + ").", "err"); }
+  } catch (e) { setBusy(false); setStatus("Search isn't working (" + e.message + ").", "err"); }
 }
 $("cityBtn").onclick = searchCity;
 $("city").addEventListener("keydown", e => { if (e.key === "Enter") searchCity(); });
 $("geoBtn").onclick = () => {
-  setStatus("Tražim tvoju lokaciju…", "load");
+  setStatus("Finding your location…", "load");
   getLocation(
-    p => { $("city").value = ""; origin = {label: "Tvoja lokacija", gps: true}; load({lat: p.coords.latitude, lon: p.coords.longitude}); },
-    () => setStatus("Lokacija nije dostupna — uključi lokaciju u Windowsu ili upiši grad.", "err"));
+    p => { $("city").value = ""; origin = {label: "Your location", gps: true}; load({lat: p.coords.latitude, lon: p.coords.longitude}); },
+    () => setStatus("Location unavailable — turn on location or type a city.", "err"));
 };
 
 $("list").addEventListener("click", e => {
@@ -708,7 +800,7 @@ const STREETS = (() => {
       const part = await Promise.allSettled(list.slice(i, i + 6).map(([x, y]) => tile(t, x, y)));
       part.forEach(r => { if (r.status === "fulfilled") res.push(r.value); });
     }
-    if (!res.length) throw new Error("ulice nisu dostupne");
+    if (!res.length) throw new Error("streets unavailable");
     return {lines: res.flatMap(r => r.lines), names: res.flatMap(r => r.names), blds: res.flatMap(r => r.blds || [])};
   }
   return {load};
@@ -732,17 +824,17 @@ const RV = (() => {
   let flakes = [], WX = null, glowS = 0;
 
   /* ---- vreme (Open-Meteo) ---- */
-  const wcode = c => c === 0 ? ["clear", "☀️", "Vedro"] : c <= 2 ? ["cloud", "⛅", "Delimično oblačno"] : c === 3 ? ["cloud", "☁️", "Oblačno"]
-    : c <= 48 ? ["fog", "🌫️", "Magla"] : c <= 57 ? ["rain", "🌦️", "Rosulja"] : c <= 67 ? ["rain", "🌧️", "Kiša"] : c <= 77 ? ["snow", "🌨️", "Sneg"]
-    : c <= 82 ? ["rain", "🌧️", "Pljuskovi"] : c <= 86 ? ["snow", "🌨️", "Sneg"] : ["storm", "⛈️", "Grmljavina"];
+  const wcode = c => c === 0 ? ["clear", "☀️", "Clear"] : c <= 2 ? ["cloud", "⛅", "Partly cloudy"] : c === 3 ? ["cloud", "☁️", "Cloudy"]
+    : c <= 48 ? ["fog", "🌫️", "Fog"] : c <= 57 ? ["rain", "🌦️", "Drizzle"] : c <= 67 ? ["rain", "🌧️", "Rain"] : c <= 77 ? ["snow", "🌨️", "Snow"]
+    : c <= 82 ? ["rain", "🌧️", "Showers"] : c <= 86 ? ["snow", "🌨️", "Snow"] : ["storm", "⛈️", "Thunderstorm"];
   const LOOK = {kind: null, night: null};   // null = automatski (pravo vreme i doba dana)
   const look = () => ({kind: LOOK.kind || (WX ? WX.kind : (WINTER ? "snow" : "clear")), night: LOOK.night != null ? LOOK.night : (WX && WX.isDay != null ? !WX.isDay : NIGHT)});
   let WXL = "";
-  const WXN = {clear: "☀️ Vedro", cloud: "☁️ Oblačno", rain: "🌧️ Kiša", storm: "⛈️ Oluja", snow: "🌨️ Sneg", fog: "🌫️ Magla"};
+  const WXN = {clear: "☀️ Clear", cloud: "☁️ Cloudy", rain: "🌧️ Rain", storm: "⛈️ Storm", snow: "🌨️ Snow", fog: "🌫️ Fog"};
   function chipText(){
     const ch = $("wxChip"); ch.hidden = false;
-    let s = LOOK.kind ? WXN[LOOK.kind] + " · pregled" : (WXL || "🌦️ Vreme · auto");
-    if (LOOK.night != null) s += LOOK.night ? " · 🌙 noć" : " · ☀ dan";
+    let s = LOOK.kind ? WXN[LOOK.kind] + " · preview" : (WXL || "🌦️ Weather · auto");
+    if (LOOK.night != null) s += LOOK.night ? " · 🌙 night" : " · ☀ day";
     ch.textContent = s + " ▾";
     document.querySelectorAll("#wxPick button").forEach(b => { const v = b.dataset.v === "" ? null : b.dataset.v;
       b.classList.toggle("on", b.dataset.k === "kind" ? v === LOOK.kind : (v == null ? LOOK.night == null : String(LOOK.night) === v)); });
@@ -760,7 +852,7 @@ const RV = (() => {
       const cu = j.current; if (!cu) return;
       const w = wcode(cu.weather_code);
       WX = {kind: w[0], temp: cu.temperature_2m, cloud: cu.cloud_cover, wind: cu.wind_speed_10m, isDay: cu.is_day};
-      WXL = `${w[1]} ${w[2]} · ${Math.round(cu.temperature_2m)}°C · vetar ${Math.round(cu.wind_speed_10m)} km/h`; chipText();
+      WXL = `${w[1]} ${w[2]} · ${Math.round(cu.temperature_2m)}°C · wind ${Math.round(cu.wind_speed_10m)} km/h`; chipText();
       mkParticles(); NC2 = null;
     } catch (e) { /* bez vremena: ostaje sezonski izgled */ }
   }
@@ -793,27 +885,27 @@ const RV = (() => {
   const ell = (x, y, rx, ry) => { ctx.beginPath(); ctx.ellipse(x, y, rx, ry, 0, 0, 7); ctx.fill(); };
   const circ = (x, y, r) => { ctx.beginPath(); ctx.arc(x, y, r, 0, 7); ctx.fill(); };
   function rrect(x, y, w, h, r){ ctx.beginPath(); ctx.roundRect ? ctx.roundRect(x, y, w, h, r) : ctx.rect(x, y, w, h); }
-  const fmtDist = m => m < 1000 ? Math.round(m / 10) * 10 + " m" : (m / 1000).toFixed(1).replace(".", ",") + " km";
+  const fmtDist = m => m < 1000 ? Math.round(m / 10) * 10 + " m" : (m / 1000).toFixed(1) + " km";
   const fmtDur = s => { const m = Math.max(1, Math.round(s / 60)); return m < 60 ? m + " min" : Math.floor(m / 60) + " h " + (m % 60) + " min"; };
 
   /* ---- uputstva na srpskom ---- */
-  const DIR = {left: "levo", right: "desno", "slight left": "blago levo", "slight right": "blago desno", "sharp left": "oštro levo", "sharp right": "oštro desno", straight: "pravo", uturn: "polukružno"};
+  const DIR = {left: "left", right: "right", "slight left": "slightly left", "slight right": "slightly right", "sharp left": "sharp left", "sharp right": "sharp right", straight: "straight", uturn: "around"};
   const ICO = {left: "⬅️", right: "➡️", "slight left": "↖️", "slight right": "↗️", "sharp left": "↙️", "sharp right": "↘️", straight: "⬆️", uturn: "↩️"};
   function stepInfo(s, pumpName){
     const m = s.maneuver || {}, d = DIR[m.modifier] || "", ic = ICO[m.modifier] || "⬆️";
     switch (m.type){
-      case "depart": return ["🚗", "Krenite" + (s.name ? " ulicom " + s.name : "")];
-      case "arrive": return [(raw && raw.pump.icon) || "⛽", "Stigli ste: " + pumpName];
-      case "turn": return [ic, "Skrenite " + d];
-      case "end of road": return [ic, "Na kraju puta " + d];
-      case "fork": return [ic, "Na račvanju držite " + d];
-      case "merge": return [ic, "Uključite se " + d];
-      case "on ramp": return [ic, "Ulaz na brzi put " + d];
-      case "off ramp": return [ic, "Izlaz " + d];
+      case "depart": return ["🚗", "Head out" + (s.name ? " on " + s.name : "")];
+      case "arrive": return [(raw && raw.pump.icon) || "⛽", "Arrive: " + pumpName];
+      case "turn": return [ic, m.modifier === "uturn" ? "Make a U-turn" : "Turn " + d];
+      case "end of road": return [ic, "At the end of the road, turn " + d];
+      case "fork": return [ic, "At the fork, keep " + d];
+      case "merge": return [ic, "Merge " + d];
+      case "on ramp": return [ic, "Take the ramp " + d];
+      case "off ramp": return [ic, "Take the exit " + d];
       case "roundabout": case "rotary": case "roundabout turn":
-        return ["🔄", "Kružni tok" + (m.exit ? ` — ${m.exit}. izlaz` : "")];
-      case "exit roundabout": case "exit rotary": return ["🔄", "Izađite iz kružnog toka"];
-      default: return [ic, "Nastavite " + (d || "pravo")];
+        return ["🔄", "Roundabout" + (m.exit ? ` — exit ${m.exit}` : "")];
+      case "exit roundabout": case "exit rotary": return ["🔄", "Exit the roundabout"];
+      default: return [ic, "Continue " + (d || "straight")];
     }
   }
 
@@ -1002,7 +1094,7 @@ const RV = (() => {
   }  function signText(s){
     const m = s.maneuver || {}, nm = s.name || s.ref || "";
     if (m.type === "arrive" || m.type === "depart") return null;
-    if (/roundabout|rotary/.test(m.type || "")) return (m.exit ? m.exit + ". izlaz" : "Kružni tok") + (nm ? " · " + nm : "");
+    if (/roundabout|rotary/.test(m.type || "")) return (m.exit ? "Exit " + m.exit : "Roundabout") + (nm ? " · " + nm : "");
     return nm || stepInfo(s, "")[1];
   }
   // putokazi na mestima skretanja (prikaz odozgo), pa imena ulica oko njih
@@ -1077,7 +1169,7 @@ const RV = (() => {
     ring(b.x, y, 15.5, P.green, 2.5);
     ctx.font = `16px ${FONT}`; ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.fillStyle = "#fff"; ctx.fillText(raw.pump.icon || "⛽", b.x, y + 1);
     ctx.fillStyle = P.green; circ(b.x, b.y, 3);
-    if (raw.pump.price != null) label(b.x, y - 30, raw.pump.price.toFixed(3).replace(".", ",") + " €", P.green);
+    if (raw.pump.price != null) label(b.x, y - 30, raw.pump.price.toFixed(3) + " €", P.green);
 
     if (live){
       const l = S(R.proj(live.lon, live.lat));
@@ -1317,15 +1409,15 @@ const RV = (() => {
   function navUi(){
     const now = performance.now(); if (now - NV.lastUi < 180) return; NV.lastUi = now;
     const rem = Math.max(0, R.LM - NV.s), remT = raw.route.duration * rem / R.LM;
-    $("nRem").textContent = NV.arrived ? "Stigli ste" : fmtDur(remT);
-    $("nRemD").textContent = NV.arrived ? raw.pump.name : fmtDist(rem) + " · dolazak " + new Date(Date.now() + remT * 1000).toLocaleTimeString("de-AT", {hour: "2-digit", minute: "2-digit"});
+    $("nRem").textContent = NV.arrived ? "Arrived" : fmtDur(remT);
+    $("nRemD").textContent = NV.arrived ? raw.pump.name : fmtDist(rem) + " · arrival " + new Date(Date.now() + remT * 1000).toLocaleTimeString("en-GB", {hour: "2-digit", minute: "2-digit"});
     $("nSpd").firstElementChild.textContent = Math.round(NV.spd * 3.6);
     const nx = R.steps.find(x => x.sM > NV.s + 2);
-    if (NV.rerouting){ $("nIc").textContent = "🔄"; $("nDist").textContent = "Nova ruta…"; $("nText").textContent = "Računam put od tvoje pozicije"; $("nName").textContent = ""; return; }
-    if (performance.now() - NV.reMsg < 3500){ $("nIc").textContent = "✅"; $("nDist").textContent = "Ruta preračunata"; $("nText").textContent = fmtDur(raw.route.duration) + " · " + fmtDist(raw.route.distance); $("nName").textContent = ""; return; }
-    if (NV.wrong && NV.wrongT > 1.5){ $("nIc").textContent = "↩️"; $("nDist").textContent = "Pogrešan smer"; $("nText").textContent = "Računam novu rutu u tvom smeru…"; $("nName").textContent = ""; return; }
-    if (NV.off){ $("nIc").textContent = "⚠️"; $("nDist").textContent = "Van rute"; $("nText").textContent = "Vrati se na plavu liniju"; $("nName").textContent = ""; return; }
-    if (!nx || NV.arrived){ $("nIc").textContent = raw.pump.icon || "⛽"; $("nDist").textContent = NV.arrived ? "Stigli ste!" : fmtDist(rem); $("nText").textContent = raw.pump.name; $("nName").textContent = raw.pump.price != null ? raw.pump.price.toFixed(3).replace(".", ",") + " €/l" : ""; return; }
+    if (NV.rerouting){ $("nIc").textContent = "🔄"; $("nDist").textContent = "New route…"; $("nText").textContent = "Calculating from your position"; $("nName").textContent = ""; return; }
+    if (performance.now() - NV.reMsg < 3500){ $("nIc").textContent = "✅"; $("nDist").textContent = "Route recalculated"; $("nText").textContent = fmtDur(raw.route.duration) + " · " + fmtDist(raw.route.distance); $("nName").textContent = ""; return; }
+    if (NV.wrong && NV.wrongT > 1.5){ $("nIc").textContent = "↩️"; $("nDist").textContent = "Wrong direction"; $("nText").textContent = "Finding a new route in your direction…"; $("nName").textContent = ""; return; }
+    if (NV.off){ $("nIc").textContent = "⚠️"; $("nDist").textContent = "Off route"; $("nText").textContent = "Return to the route"; $("nName").textContent = ""; return; }
+    if (!nx || NV.arrived){ $("nIc").textContent = raw.pump.icon || "⛽"; $("nDist").textContent = NV.arrived ? "You have arrived!" : fmtDist(rem); $("nText").textContent = raw.pump.name; $("nName").textContent = raw.pump.price != null ? raw.pump.price.toFixed(3) + " €/l" : ""; return; }
     const [ic, tx] = stepInfo(nx.s, raw.pump.name);
     $("nIc").textContent = ic; $("nDist").textContent = fmtDist(Math.max(0, nx.sM - NV.s));
     $("nText").textContent = tx; $("nName").textContent = nx.s.maneuver.type !== "arrive" ? (nx.s.name || "") : "";
@@ -1519,14 +1611,14 @@ const RV = (() => {
     } finally { NV.rerouting = false; NV.lastUi = 0; }
   }
 
-  $("camH").value = NV.h; $("camV").textContent = NV.h.toFixed(1).replace(".", ",") + "×";
+  $("camH").value = NV.h; $("camV").textContent = NV.h.toFixed(1) + "×";
   let camTimer = 0;
   const camClose = () => $("camS").classList.remove("open");
   const camKeep = () => { clearTimeout(camTimer); camTimer = setTimeout(camClose, 2500); };
   $("camBtn").onclick = e => { e.stopPropagation(); const o = $("camS").classList.toggle("open"); o ? camKeep() : clearTimeout(camTimer); };
   $("camH").addEventListener("pointerdown", camKeep); $("camH").addEventListener("pointermove", camKeep);
   cv.addEventListener("pointerdown", camClose);
-  $("camH").oninput = e => { camKeep(); NV.h = +e.target.value; $("camV").textContent = NV.h.toFixed(1).replace(".", ",") + "×"; store.set("camH", NV.h); };
+  $("camH").oninput = e => { camKeep(); NV.h = +e.target.value; $("camV").textContent = NV.h.toFixed(1) + "×"; store.set("camH", NV.h); };
   $("navGo").onclick = e => { e.stopPropagation(); navStart(); };
   $("nExit").onclick = navStop;
   $("nSpeed").onclick = () => {
@@ -1583,11 +1675,11 @@ const RV = (() => {
     const r = raw.route;
     $("rvDur").textContent = fmtDur(r.duration);
     $("rvDist").textContent = fmtDist(r.distance);
-    $("rvEta").textContent = "dolazak oko " + new Date(Date.now() + r.duration * 1000).toLocaleTimeString("de-AT", {hour: "2-digit", minute: "2-digit"});
-    $("rvFrom").textContent = "Od: " + origin.label + "  →  " + raw.pump.name;
+    $("rvEta").textContent = "arrival around " + new Date(Date.now() + r.duration * 1000).toLocaleTimeString("en-GB", {hour: "2-digit", minute: "2-digit"});
+    $("rvFrom").textContent = "From: " + origin.label + "  →  " + raw.pump.name;
     $("rvSteps").innerHTML = R.steps.map((st, i) => {
       const [ic, tx] = stepInfo(st.s, raw.pump.name), nm = st.s.maneuver.type !== "depart" && st.s.name ? st.s.name : "";
-      const sub = [nm, st.s.maneuver.type !== "arrive" && st.s.distance ? "zatim " + fmtDist(st.s.distance) : ""].filter(Boolean).join(" · ");
+      const sub = [nm, st.s.maneuver.type !== "arrive" && st.s.distance ? "then " + fmtDist(st.s.distance) : ""].filter(Boolean).join(" · ");
       return `<div class="step" data-i="${i}" style="animation-delay:${Math.min(i, 10) * 40}ms"><div class="ic">${ic}</div><div class="tx">${esc(tx)}${sub ? `<span>${esc(sub)}</span>` : ""}</div></div>`;
     }).join("");
     requestAnimationFrame(() => rv.style.setProperty("--peek", ($("rvSum").offsetHeight + 22) + "px"));
@@ -1613,9 +1705,9 @@ const RV = (() => {
   async function open(d){
     rv.hidden = false; document.body.style.overflow = "hidden";
     navStop(); raw = null; R = null; pulse = null; active = -1; setFollow(false); sheet.classList.remove("open");
-    $("rvName").textContent = d.name; $("rvAddr").textContent = d.addr + " · " + d.dist.toFixed(1).replace(".", ",") + " km";
+    $("rvName").textContent = d.name; $("rvAddr").textContent = d.addr + " · " + d.dist.toFixed(1) + " km";
     $("rvDur").textContent = "…"; $("rvDist").textContent = ""; $("rvEta").textContent = ""; $("rvFrom").textContent = ""; $("rvSteps").innerHTML = "";
-    $("rvLoad").classList.remove("hide"); $("rvLoadTx").textContent = "Računam rutu…";
+    $("rvLoad").classList.remove("hide"); $("rvLoadTx").textContent = "Calculating route…";
     rv.style.setProperty("--peek", "120px");
     loadWeather(center);
     resize(); requestAnimationFrame(() => rv.classList.add("show")); chipText(); $("wxPick").hidden = true;
@@ -1623,7 +1715,7 @@ const RV = (() => {
     try {
       const url = `https://router.project-osrm.org/route/v1/driving/${center.lon},${center.lat};${d.pos.lon},${d.pos.lat}?overview=full&geometries=geojson&steps=true`;
       const j = await getJson(url);
-      if (j.code !== "Ok" || !j.routes || !j.routes.length) throw new Error(j.message || "ruta nije pronađena");
+      if (j.code !== "Ok" || !j.routes || !j.routes.length) throw new Error(j.message || "no route found");
       raw = {route: j.routes[0], pump: d};
       build(); renderSteps(); loadStreets(d);
       reveal = 0; T = 0;
@@ -1632,7 +1724,7 @@ const RV = (() => {
       if (origin.gps && navigator.geolocation)
         watchId = navigator.geolocation.watchPosition(onGps, () => {}, {enableHighAccuracy: true, maximumAge: 1000});
     } catch (e){
-      $("rvLoadTx").textContent = "Ruta trenutno nije dostupna (" + e.message + ").";
+      $("rvLoadTx").textContent = "Route currently unavailable (" + e.message + ").";
       rv.querySelector(".rvLoad .spinner").style.display = "none";
       $("rvDur").textContent = "–";
     }
@@ -1690,8 +1782,8 @@ const RV = (() => {
     attributionControl: {compact: true}, dragRotate: false, pitchWithRotate: false, touchPitch: false
   });
   map.touchZoomRotate.disableRotation();
-
   const INK = "#24263f";
+  const SHOPS = ["grocery", "shop", "bakery", "butcher", "alcohol_shop", "clothing_store", "pharmacy"];
   map.on("style.load", () => {
     const has = id => !!map.getLayer(id), layers = map.getStyle().layers;
     const paint = (id, k, v) => { if (has(id)) try { map.setPaintProperty(id, k, v); } catch (e) {} };
@@ -1726,6 +1818,23 @@ const RV = (() => {
       map.moveLayer("building_neon");
       const firstSym = layers.find(l => l.type === "symbol"); if (firstSym) map.moveLayer("building_neon", firstSym.id);
     }
+    // prodavnice, parkinzi i policija iz istih (besplatnih) podataka mape; standardne POI ikone se kriju
+    layers.forEach(l => { if (/^poi_r/.test(l.id)) try { map.setLayoutProperty(l.id, "visibility", "none"); } catch (e) {} });
+    const ICON = {neo_shop: ["🛒", NEON.pink], neo_parking: ["🅿️", NEON.cyan], neo_police: ["🚓", "#4ea1ff"]};
+    Object.entries(ICON).forEach(([id, [emo, col]]) => {
+      if (map.hasImage(id)) return;
+      const S = 64, c = document.createElement("canvas"); c.width = c.height = S; const g = c.getContext("2d");
+      g.beginPath(); g.arc(S / 2, S / 2, S / 2 - 5, 0, 7); g.fillStyle = "#100c2a"; g.fill();
+      g.lineWidth = 4; g.strokeStyle = col; g.shadowColor = col; g.shadowBlur = 8; g.stroke(); g.shadowBlur = 0;
+      g.font = "30px 'Segoe UI Emoji','Apple Color Emoji','Noto Color Emoji',sans-serif"; g.textAlign = "center"; g.textBaseline = "middle"; g.fillText(emo, S / 2, S / 2 + 2);
+      map.addImage(id, g.getImageData(0, 0, S, S), {pixelRatio: 2});
+    });
+    const iconOf = ["match", ["get", "class"], "parking", "neo_parking", "police", "neo_police", "neo_shop"];
+    if (!has("poi_neo")) map.addLayer({id: "poi_neo", type: "symbol", source: "openmaptiles", "source-layer": "poi", minzoom: 15,
+      filter: ["in", ["get", "class"], ["literal", SHOPS.concat(["parking"])]],
+      layout: {"icon-image": iconOf, "icon-size": ["interpolate", ["linear"], ["zoom"], 15, .8, 18, 1.05], "symbol-sort-key": ["match", ["get", "class"], "grocery", 0, "parking", 2, 1]}});
+    if (!has("poi_police")) map.addLayer({id: "poi_police", type: "symbol", source: "openmaptiles", "source-layer": "poi", minzoom: 12,
+      filter: ["==", ["get", "class"], "police"], layout: {"icon-image": "neo_police", "icon-size": ["interpolate", ["linear"], ["zoom"], 12, .7, 18, 1.05], "icon-allow-overlap": true}});
     if (!map.getSource("radius")){
       map.addSource("radius", {type: "geojson", data: circlePoly()});
       map.addLayer({id: "radius_fill", type: "fill", source: "radius", paint: {"fill-color": NEON.cyan, "fill-opacity": .05}});
@@ -1747,48 +1856,71 @@ const RV = (() => {
   /* (crtane kuće i drveće su izbačeni: cyberpunk mapa crta samo neonske obrise, lakše za telefon) */
 
   /* ---- start, cilj, pretraga ---- */
-  let hOrigin = {label: "Izabrana tačka", gps: false};
+  let hOrigin = {label: "Selected point", gps: false};
   const hs = (t, m) => { const e = $("hStatus"); e.className = "status" + (m === "err" ? " err" : ""); e.textContent = t; };
   $("hRad").value = $("radius").value; $("hRadV").textContent = $("radius").value + " km";
   $("hRad").oninput = e => { const v = e.target.value; $("hRadV").textContent = v + " km"; $("radius").value = v; $("radVal").textContent = v + " km"; store.set("radius", v); setCircle(null, null, v * 1000); };
 
   const pin = (html, cls, lat, lon, z) => { const el = document.createElement("div"); el.className = "pmw"; el.innerHTML = html; if (z) el.style.zIndex = z;
     return {el, mk: new maplibregl.Marker({element: el, anchor: "center"}).setLngLat([lon, lat]).addTo(map)}; };
-  let hStart = {lat: map.getCenter().lat, lon: map.getCenter().lng, label: "Izabrana tačka", gps: false}, dest = null, destMk = null;
+  let hStart = {lat: map.getCenter().lat, lon: map.getCenter().lng, label: "Selected point", gps: false}, dest = null, destMk = null;
   // 📍 start je zakačen za pravo mesto na mapi (ne pomera se kad pomeraš mapu)
   const startMk = pin('<div class="hPin">📍</div>', "", hStart.lat, hStart.lon, 6).mk;
   function setStart(lat, lon, label, gps){
     hOrigin = {label, gps}; hStart = {lat, lon, label, gps};
     startMk.setLngLat([lon, lat]); setCircle(lat, lon);
-    if (dest) hs("Start: " + label + "  →  Cilj: " + dest.label);
+    if (dest) hs("Start: " + label + "  →  Destination: " + dest.label);
   }
   setCircle(hStart.lat, hStart.lon);
-  map.on("contextmenu", e => setStart(e.lngLat.lat, e.lngLat.lng, "Izabrana tačka", false));   // dugo držanje / desni klik
+  map.on("contextmenu", e => setStart(e.lngLat.lat, e.lngLat.lng, "Selected point", false));   // dugo držanje / desni klik
   function setDest(lat, lon, label, addr){
     dest = {lat, lon, label, addr: addr || label};
     if (destMk) destMk.remove();
     destMk = pin('<div class="dpin">🏁</div>', "", lat, lon).mk;
-    $("hRoute").hidden = false; hs("Start: " + hStart.label + "  →  Cilj: " + label);
+    $("hRoute").hidden = false; hs("Start: " + hStart.label + "  →  Destination: " + label);
   }
   function clearDest(){ dest = null; if (destMk){ destMk.remove(); destMk = null; } $("hRoute").hidden = true; }
   async function findDest(){
-    const q = $("hDest").value.trim(); if (!q) return clearDest(); $("hDest").blur(); hs("Tražim cilj „" + q + "“…");
+    const q = $("hDest").value.trim(); if (!q) return clearDest(); $("hDest").blur(); hs("Searching for destination “" + q + "”…");
     try {
       const r = await fetch("https://nominatim.openstreetmap.org/search?format=json&limit=1&q=" + encodeURIComponent(q));
       const j = await r.json();
-      if (!j.length) return hs("Nisam pronašao cilj „" + q + "“.", "err");
+      if (!j.length) return hs("Couldn't find destination “" + q + "”.", "err");
       const a = j[0], parts = (a.display_name || q).split(",").map(x => x.trim());
       setDest(+a.lat, +a.lon, j[0].name || parts[0] || q, parts.slice(0, 3).join(", "));
       map.fitBounds([[Math.min(hStart.lon, +a.lon), Math.min(hStart.lat, +a.lat)], [Math.max(hStart.lon, +a.lon), Math.max(hStart.lat, +a.lat)]], {padding: 90, maxZoom: 15, duration: 1100});
-    } catch (e) { hs("Pretraga cilja ne radi (" + e.message + ").", "err"); }
+    } catch (e) { hs("Destination search isn't working (" + e.message + ").", "err"); }
   }
   $("hDestBtn").onclick = findDest;
   $("hDest").addEventListener("keydown", e => { if (e.key === "Enter") findDest(); });
   $("hDest").addEventListener("input", e => { if (!e.target.value) clearDest(); });
   map.on("click", e => {
     if (e.originalEvent && e.originalEvent.target.closest && e.originalEvent.target.closest(".maplibregl-marker")) return;
-    setDest(e.lngLat.lat, e.lngLat.lng, "Izabrani cilj"); $("hDest").value = "";
+    const pad = 14, hit = map.queryRenderedFeatures([[e.point.x - pad, e.point.y - pad], [e.point.x + pad, e.point.y + pad]], {layers: ["poi_police", "poi_neo"].filter(id => map.getLayer(id))});
+    if (hit.length){ showPoi(hit[0]); return; }
+    setDest(e.lngLat.lat, e.lngLat.lng, "Selected destination"); $("hDest").value = "";
   });
+  const KIND = {parking: "🅿️ Parking", police: "🚓 Police", grocery: "🛒 Supermarket", bakery: "🥐 Bakery", butcher: "🥩 Butcher", alcohol_shop: "🍷 Drinks", clothing_store: "👕 Clothes", pharmacy: "💊 Pharmacy", shop: "🛍️ Shop"};
+  let pop = null;
+  async function showPoi(f){
+    const p = f.properties, ll = f.geometry.type === "Point" ? f.geometry.coordinates : [map.unproject([0, 0]).lng, 0];
+    const kind = KIND[p.class] || "🛍️ Shop", name = p.name || p["name:latin"] || kind.slice(3);
+    const el = document.createElement("div"); el.className = "poiBox";
+    el.innerHTML = `<small>${esc(kind)}</small><b>${esc(name)}</b><div class="oh"><span class="spinner"></span> Loading hours…</div><button class="poiGo">🧭 Route here</button>`;
+    if (pop) pop.remove();
+    pop = new maplibregl.Popup({className: "neoPop", offset: 16, maxWidth: "260px"}).setLngLat(ll).setDOMContent(el).addTo(map);
+    el.querySelector(".poiGo").onclick = () => { setDest(ll[1], ll[0], name); pop.remove(); };
+    const T = {1: "N", 2: "W", 3: "R"}[f.id % 10], oid = Math.floor(f.id / 10), oh = el.querySelector(".oh");
+    let hours = null, extra = "";
+    try {
+      if (T){ const j = await (await fetch(`https://nominatim.openstreetmap.org/lookup?format=json&extratags=1&osm_ids=${T}${oid}`)).json();
+        const et = (j[0] && j[0].extratags) || {}; hours = et.opening_hours || null;
+        if (p.class === "parking"){ const fee = et.fee, cap = et.capacity; extra = [fee === "no" ? "Free" : fee === "yes" ? "Paid" : "", cap ? cap + " spaces" : ""].filter(Boolean).join(" · "); } }
+    } catch (e) {}
+    const st = hours ? OH.status(hours) : null;
+    oh.innerHTML = (hours ? (st ? `<i class="${st.open ? "on" : "off"}">${esc(st.text)}</i>` : "") + `<span class="raw">${esc(hours).replace(/;\s*/g, "<br>")}</span>`
+      : `<i class="unk">Hours unknown</i>`) + (extra ? `<span class="raw">${esc(extra)}</span>` : "");
+  }
   $("hRoute").onclick = () => {
     if (!dest) return;
     const d = {id: "dest", name: dest.label, addr: dest.addr, pos: {lat: dest.lat, lon: dest.lon}, dist: haversine(hStart, {lat: dest.lat, lon: dest.lon}), price: null, open: true, icon: "🏁"};
@@ -1798,19 +1930,19 @@ const RV = (() => {
 
   function go(lat, lon, label, gps){ setStart(lat, lon, label, gps); map.flyTo({center: [lon, lat], zoom: 13, duration: 1100}); }
   async function find(){
-    const q = $("hCity").value.trim(); if (!q) return; $("hCity").blur(); hs("Tražim „" + q + "“…");
+    const q = $("hCity").value.trim(); if (!q) return; $("hCity").blur(); hs("Searching for “" + q + "”…");
     try {
-      const r = await fetch("https://nominatim.openstreetmap.org/search?format=json&limit=1&countrycodes=at&q=" + encodeURIComponent(q));
+      const r = await fetch("https://nominatim.openstreetmap.org/search?format=json&limit=1&countrycodes=al,ad,at,ba,be,bg,by,ch,cy,cz,de,dk,ee,es,fi,fr,gb,gr,hr,hu,ie,is,it,li,lt,lu,lv,mc,md,me,mk,mt,nl,no,pl,pt,ro,rs,se,si,sk,sm,ua,va,xk&q=" + encodeURIComponent(q));
       const j = await r.json();
-      if (!j.length) return hs("Nisam pronašao „" + q + "“ u Austriji.", "err");
+      if (!j.length) return hs("Couldn't find “" + q + "” in Europe.", "err");
       hs(""); store.set("city", q); go(+j[0].lat, +j[0].lon, q, false);
-    } catch (e) { hs("Pretraga ne radi (" + e.message + ").", "err"); }
+    } catch (e) { hs("Search isn't working (" + e.message + ").", "err"); }
   }
   $("hSearch").onclick = find; $("hCity").addEventListener("keydown", e => { if (e.key === "Enter") find(); });
   $("hGeo").onclick = () => {
-    hs("Tražim tvoju lokaciju…");
-    getLocation(p => { hs(""); go(p.coords.latitude, p.coords.longitude, "Tvoja lokacija", true); },
-      () => hs("Lokacija nije dostupna — uključi lokaciju u Windowsu ili upiši grad.", "err"));
+    hs("Finding your location…");
+    getLocation(p => { hs(""); go(p.coords.latitude, p.coords.longitude, "Your location", true); },
+      () => hs("Location unavailable — turn on location or type a city.", "err"));
   };
 
   function showApp(){
@@ -1824,7 +1956,7 @@ const RV = (() => {
   }
   $("hGo").onclick = () => {
     const c = {lat: hStart.lat, lng: hStart.lon}; store.set("mapc", JSON.stringify({lat: c.lat, lon: c.lng}));
-    origin = {...hOrigin}; $("city").value = hOrigin.label === "Izabrana tačka" || hOrigin.gps ? "" : hOrigin.label;
+    origin = {...hOrigin}; $("city").value = hOrigin.label === "Selected point" || hOrigin.gps ? "" : hOrigin.label;
     showApp(); load({lat: c.lat, lon: c.lng});
   };
   $("toMap").onclick = showMap;
@@ -1835,7 +1967,7 @@ const RV = (() => {
     const priced = data.filter(d => d.price != null), min = priced.length ? Math.min(...priced.map(d => d.price)) : null;
     data.forEach(d => {
       const best = d.price != null && d.price === min;
-      const html = `<div class="pm${best ? " best" : ""}${d.price == null ? " na" : ""}">${d.price != null ? d.price.toFixed(3).replace(".", ",") : "⛽"}</div>`;
+      const html = `<div class="pm${best ? " best" : ""}${d.price == null ? " na" : ""}">${d.price != null ? d.price.toFixed(3) : "⛽"}</div>`;
       const p = pin(html, "", d.pos.lat, d.pos.lon, best ? 5 : 1);
       p.el.addEventListener("click", e => { e.stopPropagation(); RV.open(d); });
       markers.push(p.mk);
