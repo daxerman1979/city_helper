@@ -41,7 +41,7 @@ body{font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background
   <button class="mapBtn" id="toMap">🗺️ Map</button>
   <div class="wrap" style="padding:0">
     <h1>⛽ Gas stations</h1>
-    <p>Gas stations near you · prices in Austria · all of Europe</p>
+    <p>Gas stations across Europe · prices in Austria, France and Portugal</p>
   </div>
 </header>
 
@@ -160,7 +160,7 @@ body{font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background
       <button class="chip" id="openOnly">Open only</button>
     </div>
     <div class="list" id="list"></div>
-    <p class="note">Prices are shown in Austria (E-Control publishes only the cheapest stations in an area, so some have no price). Elsewhere in Europe stations and opening hours come from OpenStreetMap. Data: E-Control Spritpreisrechner · OpenStreetMap / Nominatim / OSRM · all free.</p>
+    <p class="note">Prices come from free official sources: Austria (E-Control, only the cheapest stations in an area), France (prix-carburants.gouv.fr) and Portugal (DGEG). Other countries show stations and opening hours from OpenStreetMap without prices. Routes: OSRM · all free.</p>
   </section>
 </main>
 
@@ -549,10 +549,42 @@ async function fetchJson(url){
 
 /* ---------- pumpe van Austrije: OpenStreetMap (Nominatim), besplatno, bez cena ---------- */
 const inBoxAT = c => c.lat > 46.37 && c.lat < 49.02 && c.lon > 9.53 && c.lon < 17.16;
-async function inAustria(c){   // grubi okvir, pa tačna zemlja preko Nominatima (Minhen je npr. u okviru)
-  if (!inBoxAT(c)) return false;
+async function countryOf(c){   // dvoslovna oznaka zemlje (Nominatim); bez mreže: grubi okvir Austrije
   try { const j = await (await fetch(`https://nominatim.openstreetmap.org/reverse?format=json&zoom=3&lat=${c.lat.toFixed(4)}&lon=${c.lon.toFixed(4)}`)).json();
-    const cc = j.address && j.address.country_code; return !cc || cc === "at"; } catch (e) { return true; }
+    return (j.address && j.address.country_code) || (inBoxAT(c) ? "at" : ""); } catch (e) { return inBoxAT(c) ? "at" : ""; }
+}
+/* ---------- besplatne državne cene goriva (rade direktno iz pregledača) ---------- */
+const PRICE_SRC = {fr: "prix-carburants.gouv.fr", pt: "DGEG Portugal"};
+async function frPrices(c, R){   // Francuska: data.economie.gouv.fr
+  const F = {DIE: "gazole_prix", SUP: "sp95_prix"}[fuel]; if (!F) return [];
+  const pt = `geom'POINT(${c.lon.toFixed(5)} ${c.lat.toFixed(5)})'`, out = [];
+  for (let o = 0; o < 300; o += 100){
+    const u = "https://data.economie.gouv.fr/api/explore/v2.1/catalog/datasets/prix-des-carburants-en-france-flux-instantane-v2/records?limit=100&offset=" + o
+      + "&where=" + encodeURIComponent(`within_distance(geom, ${pt}, ${R}km)`) + "&order_by=" + encodeURIComponent(`distance(geom, ${pt})`);
+    const j = await (await fetch(u)).json(), rs = j.results || [];
+    rs.forEach(r => { const price = r[F] != null ? r[F] : (fuel === "SUP" ? r.e10_prix : null); if (price == null || !r.geom) return;
+      out.push({pos: {lat: r.geom.lat, lon: r.geom.lon}, price, addr: [r.adresse, [r.cp, r.ville].filter(Boolean).join(" ")].filter(Boolean).join(", "), h24: r.horaires_automate_24_24 === "Oui"}); });
+    if (rs.length < 100) break;
+  }
+  return out;
+}
+const ptCache = {};
+async function ptPrices(c, R){   // Portugal: DGEG (sve pumpe za jedno gorivo, pa filtriranje po udaljenosti)
+  const id = {DIE: 2101, SUP: 3201}[fuel]; if (!id) return [];
+  if (!ptCache[id]) ptCache[id] = (await (await fetch(`https://precoscombustiveis.dgeg.gov.pt/api/PrecoComb/PesquisarPostos?idsTiposComb=${id}&qtdPorPagina=6000&pagina=1`)).json()).resultado || [];
+  return ptCache[id].map(r => ({pos: {lat: r.Latitude, lon: r.Longitude}, price: parseFloat(String(r.Preco).replace(",", ".")), name: r.Nome || r.Marca,
+    addr: [r.Morada, r.Localidade].filter(Boolean).join(", ")})).filter(p => p.price > 0 && haversine(c, p.pos) <= R);
+}
+// cena se pripisuje najbližoj OSM pumpi (do 150 m); pumpa bez para se dodaje sama
+function mergePrices(c, osm, prices){
+  prices.forEach((p, i) => {
+    let best = null, bd = .15;
+    osm.forEach(o => { if (o.price != null) return; const d = haversine(p.pos, o.pos); if (d < bd){ bd = d; best = o; } });
+    if (best){ best.price = p.price; if (p.h24 && best.open == null){ best.open = true; best.hours = "24/7"; } }
+    else osm.push({id: "p" + i + "_" + p.pos.lat, name: p.name || "Gas station", pos: p.pos, dist: haversine(c, p.pos), price: p.price,
+      open: p.h24 ? true : null, hours: p.h24 ? "24/7" : null, addr: p.addr});
+  });
+  return osm;
 }
 async function osmFuel(c, R){
   const dLat = R / 110.54, dLon = R / (111.32 * Math.cos(c.lat * Math.PI / 180));
@@ -576,12 +608,17 @@ async function osmFuel(c, R){
   return out;
 }
 
-async function loadOsm(c, R){   // ostatak Evrope: pumpe iz OpenStreetMap-a
+async function loadOsm(c, R, cc){   // ostatak Evrope: pumpe iz OpenStreetMap-a, cene gde postoji besplatan državni izvor
   setStatus("Finding gas stations…", "load");
   try {
-    data = await osmFuel(c, R); progress(null); render(true);
-    const n = data.filter(d => d.hours).length;
-    setStatus(data.length ? `${data.length} stations within ${R} km · ${n} with opening hours · prices only in Austria` : "No gas stations found here.");
+    const getP = cc === "fr" ? frPrices : cc === "pt" ? ptPrices : null;
+    const [osm, prices] = await Promise.all([osmFuel(c, R), getP ? getP(c, R).catch(() => []) : []]);
+    data = mergePrices(c, osm, prices);
+    data.filter(d => d.price != null).sort((a, b) => a.price - b.price).forEach((d, i) => d.rank = i + 1);
+    progress(null); render(true);
+    const n = data.filter(d => d.price != null).length;
+    setStatus(!data.length ? "No gas stations found here." : n ? `${data.length} stations within ${R} km · ${n} with price · ${PRICE_SRC[cc]}`
+      : `${data.length} stations within ${R} km · no free price data in this country (prices: Austria, France, Portugal)`);
   } catch (e) { progress(null); $("results").hidden = true; setStatus("Error: " + e.message + ".", "err"); }
   finally { setBusy(false); }
 }
@@ -597,7 +634,8 @@ async function load(c){
   const R = +$("radius").value, pts = gridPoints(c, R);
   const url = p => `${API}?latitude=${p.lat.toFixed(5)}&longitude=${p.lon.toFixed(5)}&fuelType=${fuel}&includeClosed=true`;
   skeleton(); progress(0); setStatus("Finding gas stations…", "load");
-  if (!(await inAustria(c))) return loadOsm(c, R);
+  const cc = await countryOf(c);
+  if (cc !== "at") return loadOsm(c, R, cc);
   setStatus("Loading prices…", "load");
   try {
     let done = 0; const tick = () => progress(++done / pts.length);
@@ -618,7 +656,7 @@ async function load(c){
       });
     });
     data = [...map.values()];
-    if (!data.length) return await loadOsm(c, R);   // E-Control nema ništa u krugu: uzmi OpenStreetMap
+    if (!data.length) return await loadOsm(c, R, cc);   // E-Control nema ništa u krugu: uzmi OpenStreetMap
     data.filter(d => d.price != null).sort((a, b) => a.price - b.price).forEach((d, i) => d.rank = i + 1);
     progress(null); render(true);
     const n = data.filter(d => d.price != null).length;
@@ -1356,7 +1394,12 @@ const RV = (() => {
     const stubsNear = c => { const out = [], gx = Math.floor(c.x / SG), gy = Math.floor(c.y / SG);
       for (let ix = -3; ix <= 3; ix++) for (let iy = -3; iy <= 3; iy++){ const arr = stubG.get((gx + ix) + "," + (gy + iy)); if (arr) for (const st of arr){ const d = Math.hypot(st.a.x - c.x, st.a.y - c.y); if (d < 200) out.push({st, d}); } }
       return out.sort((a, b) => a.d - b.d).slice(0, 20).map(o => o.st); };
-    R.nav = {stubsNear};
+    const dust = [], rr = rng(99);
+    for (let s = 0; s < R.LM; s += 6){
+      const p = atM(s), q = atM(Math.min(R.LM, s + 2)); let dx = q.x - p.x, dy = q.y - p.y; const l = Math.hypot(dx, dy) || 1; dx /= l; dy /= l;
+      for (const side of [-1, 1]){ const off = side * (7 + rr() * 28); dust.push({s, x: p.x - dy * off, y: p.y + dx * off, h: .5 + rr() * 6, c: rr() < .55 ? 0 : 1, r: .5 + rr() * .9}); }
+    }
+    R.nav = {stubsNear, dust};
   }
   function headingAt(s){
     const a = atM(Math.max(0, s - 4)), b = atM(Math.min(R.LM, s + 22));
@@ -1497,6 +1540,10 @@ const RV = (() => {
     fillR([rp], 10.5, 5, th.rEdge); fillR([rp], 8.4, 4, th.road);
     fillR([done], 1.6, 0, "rgba(0,229,255,.25)");
     fillR([ahead], 4, 0, "rgba(0,229,255,.25)"); fillR([ahead], 1.8, 0, P.cyan);
+    { const dl = []; for (let i = 0; i < rp.length - 2; i++){ if (rs[i] % 8 !== 0) continue;
+        const a = rp[i], b = rp[i + 1], d2 = rp[i + 2]; let dx = d2.x - a.x, dy = d2.y - a.y; const l = Math.hypot(dx, dy) || 1; dx /= l; dy /= l;
+        for (const o of [-3.5, 3.5]) dl.push([{x: a.x - dy * o, y: a.y + dx * o}, {x: b.x - dy * o + dx * 1.2, y: b.y + dx * o + dy * 1.2}]); }
+      fillR(dl, .32, 0, "rgba(255,255,255,.55)"); }
     // velika bela strelica skretanja, nacrtana na putu po izglađenoj putanji
     const nx = R.steps.find(st => st.sM > NV.s + 8 && st.s.maneuver.type !== "depart" && st.s.maneuver.type !== "arrive" && (st.s.maneuver.modifier || "straight") !== "straight");
     if (nx && nx.sM - NV.s < 320){
@@ -1560,6 +1607,35 @@ const RV = (() => {
       ctx.globalAlpha = 1;
     }
 
+    // osećaj brzine: čestice pored puta ostavljaju trag, a na ivicama ekrana jure linije
+    const vis = (NV.spd || 0) * (NV.gps ? 1 : NV.mult), kmh = vis * 3.6, kS = Math.max(0, Math.min(1, (kmh - 20) / 70));
+    if (R.nav.dust){
+      const D = R.nav.dust; let lo = 0, hi = D.length; while (lo < hi){ const m = (lo + hi) >> 1; if (D[m].s < NV.s - 15) lo = m + 1; else hi = m; }
+      const L = Math.min(12, vis * .16), paths = [new Path2D(), new Path2D()], dots = [new Path2D(), new Path2D()];
+      for (let i = lo; i < D.length && D[i].s < NV.s + 280; i++){
+        const d = D[i], q = pj(d.x, d.y); if (q.Z < 5) continue;
+        const p = sc(q, d.h); if (p.x < -20 || p.x > W + 20 || p.y < hor) continue;
+        const sz = Math.max(.7, Math.min(4.5, d.r * F / q.Z * .9));
+        if (L > .5){ const p2 = sc(pj(d.x + cs * L, d.y + sn * L), d.h); paths[d.c].moveTo(p.x, p.y); paths[d.c].lineTo(p2.x, p2.y); }
+        dots[d.c].moveTo(p.x + sz, p.y); dots[d.c].arc(p.x, p.y, sz, 0, 7);
+      }
+      ctx.lineCap = "round";
+      [["0,229,255", 0], ["255,43,214", 1]].forEach(([col, k]) => {
+        ctx.strokeStyle = `rgba(${col},${.3 + .4 * kS})`; ctx.lineWidth = 2; ctx.stroke(paths[k]);
+        ctx.fillStyle = `rgba(${col},.85)`; ctx.fill(dots[k]);
+      });
+    }
+    if (!RM && kS > 0){
+      NV.sl = NV.sl || Array.from({length: 26}, () => ({a: Math.random() * 7, r: Math.random()}));
+      const vx = W / 2, vy = hor + (carY - hor) * .2, Rm = Math.hypot(W, H);
+      ctx.strokeStyle = `rgba(210,245,255,${.4 * kS})`; ctx.lineWidth = 1.5; ctx.beginPath();
+      NV.sl.forEach(l => {
+        l.r += dt * (.7 + 2.4 * kS); if (l.r > 1){ l.r = Math.random() * .15; l.a = Math.random() * 7; }
+        const ca = Math.cos(l.a), sa = Math.sin(l.a), r0 = Rm * (.3 + l.r * .55), r1 = r0 + Rm * (.04 + .12 * kS);
+        ctx.moveTo(vx + ca * r0, vy + sa * r0); ctx.lineTo(vx + ca * r1, vy + sa * r1);
+      });
+      ctx.stroke();
+    }
     // trougao koji lebdi iznad linije, pokazuje pravac
     const bob = RM ? 0 : Math.sin(T * 2.2) * .4, h = 3 + bob, fx = cs, fy = sn, ux = -sn, uy = cs;
     const tri = [[6.5, 0], [-3.4, 4.4], [-1.3, 0], [-3.4, -4.4]].map(([u, v]) => ({x: c.x + fx * u + ux * v, y: c.y + fy * u + uy * v}));
