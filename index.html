@@ -237,6 +237,11 @@ body{font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background
 .poiBox .oh{font-size:.9rem;display:flex;flex-direction:column;gap:3px}
 .poiBox .oh i{font-style:normal;font-weight:700}.poiBox .oh i.on{color:#39ff88}.poiBox .oh i.off{color:#ff5c8a}.poiBox .oh i.unk{color:#ffe600}
 .poiBox .raw{color:#c9c2ee;font-size:.82rem;line-height:1.35}
+.bordBox .bw{border-collapse:collapse;font-size:.84rem;margin:2px 0 4px;width:100%}.bordBox .bw td,.bordBox .bw th{padding:2px 6px 2px 0;text-align:left;white-space:nowrap}
+.bordBox .bw tr:first-child td{color:#a99cff;font-size:.7rem;font-weight:700;text-transform:uppercase;letter-spacing:.04em}
+.bordBox .bw th{font-weight:700;color:#e9f8ff}.bordBox .bw i{font-style:normal;font-weight:700}
+.bordBox .bw i.g{color:#39ff88}.bordBox .bw i.y{color:#ffe600}.bordBox .bw i.r{color:#ff3b6b}.bordBox .bw i.n{color:#8f86c4}
+.bordBox .sub{font-weight:700;font-size:.82rem;color:#00e5ff;margin-top:4px}.bordBox .note{font-size:.76rem;color:#ffd0e8}.bordBox .src{font-size:.7rem;color:#8f86c4;margin-top:2px}
 .poiBox .spinner{width:12px;height:12px;display:inline-block;vertical-align:-2px}
 .poiGo{margin-top:9px;width:100%;border:0;border-radius:8px;padding:8px;font:inherit;font-weight:700;color:#03121a;background:linear-gradient(90deg,#00e5ff,#39ff88);cursor:pointer}
 .wxChip{border:0;color:inherit;font-family:inherit;cursor:pointer}
@@ -1350,7 +1355,7 @@ const RV = (() => {
     return Object.assign(th, O || {}, {night, kind});
   }
   function mkNavCache(){
-    const th = navTheme(), hor = H * .16;
+    const th = navTheme(), hor = H * .27;
     const cv2 = document.createElement("canvas"); cv2.width = Math.ceil(W * DPR); cv2.height = Math.ceil((hor + 2) * DPR);
     const g = cv2.getContext("2d"); g.scale(DPR, DPR);
     let gr = g.createLinearGradient(0, 0, 0, hor); gr.addColorStop(0, th.sky[0]); gr.addColorStop(1, th.sky[1]); g.fillStyle = gr; g.fillRect(0, 0, W, hor + 2);
@@ -1394,12 +1399,13 @@ const RV = (() => {
     const stubsNear = c => { const out = [], gx = Math.floor(c.x / SG), gy = Math.floor(c.y / SG);
       for (let ix = -3; ix <= 3; ix++) for (let iy = -3; iy <= 3; iy++){ const arr = stubG.get((gx + ix) + "," + (gy + iy)); if (arr) for (const st of arr){ const d = Math.hypot(st.a.x - c.x, st.a.y - c.y); if (d < 200) out.push({st, d}); } }
       return out.sort((a, b) => a.d - b.d).slice(0, 20).map(o => o.st); };
-    const dust = [], rr = rng(99);
-    for (let s = 0; s < R.LM; s += 6){
+    const mist = [], rr = rng(77);
+    for (let s = 0; s < R.LM; s += 11){
       const p = atM(s), q = atM(Math.min(R.LM, s + 2)); let dx = q.x - p.x, dy = q.y - p.y; const l = Math.hypot(dx, dy) || 1; dx /= l; dy /= l;
-      for (const side of [-1, 1]){ const off = side * (7 + rr() * 28); dust.push({s, x: p.x - dy * off, y: p.y + dx * off, h: .5 + rr() * 6, c: rr() < .55 ? 0 : 1, r: .5 + rr() * .9}); }
+      const off = (rr() < .5 ? -1 : 1) * (6 + rr() * 20);
+      mist.push({s, x: p.x - dy * off, y: p.y + dx * off, h: .2 + rr() * 2.2, w: 4 + rr() * 6, a: .6 + rr() * .4});
     }
-    R.nav = {stubsNear, dust};
+    R.nav = {stubsNear, mist};
   }
   function headingAt(s){
     const a = atM(Math.max(0, s - 4)), b = atM(Math.min(R.LM, s + 22));
@@ -1602,57 +1608,77 @@ const RV = (() => {
     if (pq.Z > 6 && pq.Z < FAR + 200){
       const p = sc(pq), k = Math.min(2.4, F / pq.Z * 2);
       ctx.globalAlpha = pq.Z > FAR ? Math.max(.3, 1 - (pq.Z - FAR) / 200) : 1;
-      ctx.strokeStyle = P.green; ctx.lineWidth = 2.5; ctx.beginPath(); ctx.ellipse(p.x, p.y, 10 * k, 4.5 * k, 0, 0, 7); ctx.stroke();
-      ctx.fillStyle = P.green; ctx.fillRect(p.x - 1, p.y - 22 * k, 2, 22 * k); circ(p.x, p.y - 22 * k, 3.5 * k);
+      const tt = RM ? 0 : T, G = "57,255,140";
+      ctx.save(); ctx.globalCompositeOperation = "lighter";
+      // svetlost na tlu
+      const gl = ctx.createRadialGradient(p.x, p.y, 0, p.x, p.y, 16 * k); gl.addColorStop(0, `rgba(${G},.45)`); gl.addColorStop(1, `rgba(${G},0)`);
+      ctx.fillStyle = gl; ctx.beginPath(); ctx.ellipse(p.x, p.y, 16 * k, 7 * k, 0, 0, 7); ctx.fill();
+      // talasi koji se šire po tlu
+      for (let w = 0; w < 3; w++){ const ph = (tt * .55 + w / 3) % 1, r = 5 + ph * 17;
+        ctx.strokeStyle = `rgba(${G},${(1 - ph) * .85})`; ctx.lineWidth = 2.2 * (1 - ph) + .6; ctx.beginPath(); ctx.ellipse(p.x, p.y, r * k, r * .45 * k, 0, 0, 7); ctx.stroke(); }
+      // fiksni prsten sa rotirajućim crticama
+      ctx.strokeStyle = `rgba(${G},.95)`; ctx.lineWidth = 2.5; ctx.setLineDash([5 * k, 4 * k]); ctx.lineDashOffset = -tt * 14 * k;
+      ctx.beginPath(); ctx.ellipse(p.x, p.y, 9 * k, 4 * k, 0, 0, 7); ctx.stroke(); ctx.setLineDash([]);
+      // svetlosni stub
+      const bh = 46 * k, bw = 3.2 * k, bg = ctx.createLinearGradient(0, p.y, 0, p.y - bh);
+      bg.addColorStop(0, `rgba(${G},.75)`); bg.addColorStop(.7, `rgba(${G},.2)`); bg.addColorStop(1, `rgba(${G},0)`);
+      ctx.fillStyle = bg; ctx.beginPath(); ctx.moveTo(p.x - bw, p.y); ctx.lineTo(p.x - bw * .4, p.y - bh); ctx.lineTo(p.x + bw * .4, p.y - bh); ctx.lineTo(p.x + bw, p.y); ctx.fill();
+      ctx.fillStyle = `rgba(230,255,240,.9)`; ctx.fillRect(p.x - .6, p.y - bh * .8, 1.2, bh * .8);
+      // čestice koje se dižu uz stub
+      for (let j = 0; j < 8; j++){ const ph = (tt * .4 + j / 8) % 1, ang = j * 2.4 + tt * 1.5, rx = Math.cos(ang) * 6 * k * (1 - ph * .6);
+        ctx.fillStyle = `rgba(${G},${(1 - ph) * .9})`; circ(p.x + rx, p.y - ph * bh * .9 - Math.sin(ang) * 2 * k, 1.3 * Math.max(.7, k * .7)); }
+      // dijamant koji lebdi i rotira se
+      const dy = p.y - 30 * k + Math.sin(tt * 2) * 2.5 * k, sx = Math.cos(tt * 1.8), ds = 6 * k;
+      const dg = ctx.createRadialGradient(p.x, dy, 0, p.x, dy, ds * 2.6); dg.addColorStop(0, `rgba(${G},.55)`); dg.addColorStop(1, `rgba(${G},0)`);
+      ctx.fillStyle = dg; ctx.beginPath(); ctx.arc(p.x, dy, ds * 2.6, 0, 7); ctx.fill();
+      ctx.restore();
+      ctx.beginPath(); ctx.moveTo(p.x, dy - ds * 1.3); ctx.lineTo(p.x + ds * .8 * sx, dy); ctx.lineTo(p.x, dy + ds * 1.3); ctx.lineTo(p.x - ds * .8 * sx, dy); ctx.closePath();
+      ctx.fillStyle = sx > 0 ? "#b9ffd6" : "#39ff8c"; ctx.fill(); ctx.strokeStyle = "#eafff2"; ctx.lineWidth = 1.2; ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(p.x - ds * .8 * Math.abs(sx), dy); ctx.lineTo(p.x + ds * .8 * Math.abs(sx), dy); ctx.strokeStyle = "rgba(255,255,255,.7)"; ctx.stroke();
       ctx.globalAlpha = 1;
     }
 
-    // osećaj brzine: čestice pored puta ostavljaju trag, a na ivicama ekrana jure linije
-    const vis = (NV.spd || 0) * (NV.gps ? 1 : NV.mult), kmh = vis * 3.6, kS = Math.max(0, Math.min(1, (kmh - 20) / 70));
-    if (R.nav.dust){
-      const D = R.nav.dust; let lo = 0, hi = D.length; while (lo < hi){ const m = (lo + hi) >> 1; if (D[m].s < NV.s - 15) lo = m + 1; else hi = m; }
-      const L = Math.min(12, vis * .16), paths = [new Path2D(), new Path2D()], dots = [new Path2D(), new Path2D()];
-      for (let i = lo; i < D.length && D[i].s < NV.s + 280; i++){
-        const d = D[i], q = pj(d.x, d.y); if (q.Z < 5) continue;
-        const p = sc(q, d.h); if (p.x < -20 || p.x > W + 20 || p.y < hor) continue;
-        const sz = Math.max(.7, Math.min(4.5, d.r * F / q.Z * .9));
-        if (L > .5){ const p2 = sc(pj(d.x + cs * L, d.y + sn * L), d.h); paths[d.c].moveTo(p.x, p.y); paths[d.c].lineTo(p2.x, p2.y); }
-        dots[d.c].moveTo(p.x + sz, p.y); dots[d.c].arc(p.x, p.y, sz, 0, 7);
+    // osećaj brzine: meke maglice pored puta promiču i razvlače se sa brzinom (diskretno)
+    const vis = (NV.spd || 0) * (NV.gps ? 1 : NV.mult), kS = Math.max(0, Math.min(1, (vis * 3.6 - 10) / 80));
+    if (R.nav.mist && kS > 0){
+      if (!NC2.mistImg){ const m = document.createElement("canvas"); m.width = m.height = 64; const g = m.getContext("2d"), gr = g.createRadialGradient(32, 32, 0, 32, 32, 32);
+        const mc = look().night ? "205,195,255" : "255,255,255"; gr.addColorStop(0, `rgba(${mc},1)`); gr.addColorStop(.45, `rgba(${mc},.4)`); gr.addColorStop(1, `rgba(${mc},0)`);
+        g.fillStyle = gr; g.fillRect(0, 0, 64, 64); NC2.mistImg = m; }
+      const Mi = R.nav.mist; let lo = 0, hi = Mi.length; while (lo < hi){ const m = (lo + hi) >> 1; if (Mi[m].s < NV.s - 12) lo = m + 1; else hi = m; }
+      const len = Math.min(18, 3 + vis * .3);
+      for (let i = lo; i < Mi.length && Mi[i].s < NV.s + 230; i++){
+        const d = Mi[i], q = pj(d.x, d.y); if (q.Z < 4) continue;
+        const p = sc(q, d.h), size = d.w * F / q.Z; if (size < 3 || p.y < hor) continue;
+        const p2 = sc(pj(d.x + cs * len, d.y + sn * len), d.h), ang = Math.atan2(p2.y - p.y, p2.x - p.x), Ls = Math.hypot(p2.x - p.x, p2.y - p.y) + size;
+        ctx.globalAlpha = (.08 + .2 * kS) * d.a * Math.min(1, q.Z / 18) * Math.min(1, (230 - (d.s - NV.s)) / 70);
+        ctx.save(); ctx.translate((p.x + p2.x) / 2, (p.y + p2.y) / 2); ctx.rotate(ang); ctx.drawImage(NC2.mistImg, -Ls / 2, -size * .3, Ls, size * .6); ctx.restore();
       }
-      ctx.lineCap = "round";
-      [["0,229,255", 0], ["255,43,214", 1]].forEach(([col, k]) => {
-        ctx.strokeStyle = `rgba(${col},${.3 + .4 * kS})`; ctx.lineWidth = 2; ctx.stroke(paths[k]);
-        ctx.fillStyle = `rgba(${col},.85)`; ctx.fill(dots[k]);
-      });
-    }
-    if (!RM && kS > 0){
-      NV.sl = NV.sl || Array.from({length: 26}, () => ({a: Math.random() * 7, r: Math.random()}));
-      const vx = W / 2, vy = hor + (carY - hor) * .2, Rm = Math.hypot(W, H);
-      ctx.strokeStyle = `rgba(210,245,255,${.4 * kS})`; ctx.lineWidth = 1.5; ctx.beginPath();
-      NV.sl.forEach(l => {
-        l.r += dt * (.7 + 2.4 * kS); if (l.r > 1){ l.r = Math.random() * .15; l.a = Math.random() * 7; }
-        const ca = Math.cos(l.a), sa = Math.sin(l.a), r0 = Rm * (.3 + l.r * .55), r1 = r0 + Rm * (.04 + .12 * kS);
-        ctx.moveTo(vx + ca * r0, vy + sa * r0); ctx.lineTo(vx + ca * r1, vy + sa * r1);
-      });
-      ctx.stroke();
+      ctx.globalAlpha = 1;
     }
     // trougao koji lebdi iznad linije, pokazuje pravac
     const bob = RM ? 0 : Math.sin(T * 2.2) * .4, h = 3 + bob, fx = cs, fy = sn, ux = -sn, uy = cs;
     const tri = [[6.5, 0], [-3.4, 4.4], [-1.3, 0], [-3.4, -4.4]].map(([u, v]) => ({x: c.x + fx * u + ux * v, y: c.y + fy * u + uy * v}));
     const path = hh => { ctx.beginPath(); tri.forEach((p, i) => { const s = sc(pj(p.x, p.y), hh); i ? ctx.lineTo(s.x, s.y) : ctx.moveTo(s.x, s.y); }); ctx.closePath(); };
-    // rep komete: prati pređeni put, dužina raste sa brzinom, sužava se i nestaje
-    NV.tail = (NV.tail || 20) + ((20 + Math.min(90, (NV.spd || 0) * 6.4)) - (NV.tail || 20)) * Math.min(1, dt * 2);
-    const tp = []; for (let i = kC; i >= 0 && rs[i] > NV.s - NV.tail; i--) tp.push(rp[i]);
-    tp.reverse(); tp.push({x: c.x - cs * 1.2, y: c.y - sn * 1.2});
-    if (tp.length >= 3){
-      const n = tp.length - 1, fr = i => i / n;
-      const pE = sc(pj(tp[0].x, tp[0].y), h * .35), pH = sc(pj(tp[n].x, tp[n].y), h);
-      const grad = (a1, a2) => { const g = ctx.createLinearGradient(pE.x, pE.y, pH.x, pH.y); g.addColorStop(0, "rgba(0,229,255,0)"); g.addColorStop(.55, `rgba(0,229,255,${a1})`); g.addColorStop(1, `rgba(220,252,255,${a2})`); return g; };
-      const hgt = i => h * (.35 + .65 * fr(i));
-      ctx.beginPath(); ribbon(tp, i => .4 + 7.5 * Math.pow(fr(i), 1.6), 0, hgt); ctx.fillStyle = grad(.12, .35); ctx.fill();
-      ctx.beginPath(); ribbon(tp, i => .2 + 3.2 * Math.pow(fr(i), 1.4), 0, hgt); ctx.fillStyle = grad(.45, .95); ctx.fill();
-    }
-    path(0); ctx.fillStyle = `rgba(0,229,255,${.16 - bob * .06})`; ctx.fill();
+    // raketni motor: plamen izlazi iz cele prelomljene zadnje ivice strelice (V oblik), treperi
+    NV.fl = (NV.fl || 1) + ((RM ? 1 : .8 + Math.random() * .4) - (NV.fl || 1)) * Math.min(1, dt * 20);
+    {
+      const FL = (5.5 + Math.min(6, vis * .2)) * NV.fl;
+      const S = (u, v, z) => sc(pj(c.x + fx * u + ux * v, c.y + fy * u + uy * v), z);
+      // jedan sloj: osnova prati ivicu ugao → udubljenje → ugao, pa se sužava u vrh iza strelice
+      const layer = (s, len, stops) => {
+        const bu = -1.3 - 2.1 * s, bv = 4.4 * s, tipU = bu - len;
+        const pL = S(bu, bv, h), pM = S(-1.3, 0, h), pR = S(bu, -bv, h), pT = S(tipU, 0, h - .4);
+        const cR = S(bu - len * .55, -bv * .8, h - .2), cL = S(bu - len * .55, bv * .8, h - .2);
+        ctx.beginPath(); ctx.moveTo(pL.x, pL.y); ctx.lineTo(pM.x, pM.y); ctx.lineTo(pR.x, pR.y);
+        ctx.quadraticCurveTo(cR.x, cR.y, pT.x, pT.y); ctx.quadraticCurveTo(cL.x, cL.y, pL.x, pL.y); ctx.closePath();
+        const g = ctx.createLinearGradient(pM.x, pM.y, pT.x, pT.y); stops.forEach(([o, col]) => g.addColorStop(o, col)); ctx.fillStyle = g; ctx.fill();
+      };
+      ctx.save(); ctx.globalCompositeOperation = "lighter";
+      layer(1, FL, [[0, "rgba(255,70,200,.6)"], [.5, "rgba(140,60,255,.3)"], [1, "rgba(120,40,255,0)"]]);
+      layer(.8, FL * .75, [[0, "rgba(0,229,255,.85)"], [.6, "rgba(0,229,255,.25)"], [1, "rgba(0,229,255,0)"]]);
+      layer(.5, FL * .45, [[0, "rgba(255,255,255,.9)"], [.7, "rgba(220,250,255,.2)"], [1, "rgba(220,250,255,0)"]]);
+      ctx.restore();
+    }    path(0); ctx.fillStyle = `rgba(0,229,255,${.16 - bob * .06})`; ctx.fill();
     ctx.lineJoin = "round";
     path(h); ctx.strokeStyle = "rgba(0,229,255,.3)"; ctx.lineWidth = 9; ctx.stroke();
     ctx.fillStyle = "#eafcff"; ctx.fill(); ctx.strokeStyle = P.cyan; ctx.lineWidth = 2.2; ctx.stroke();
@@ -1859,6 +1885,61 @@ const RV = (() => {
   });
   map.touchZoomRotate.disableRotation();
   const INK = "#24263f";
+  /* ---------- granični prelazi: tačke iz OpenStreetMap-a, zvanična čekanja (Uprava granične policije RS, BIHAMK)
+     preko besplatnog GitHub zadatka koji ih na svakih 15 min upisuje u borders.json (radi i na telefonu) ---------- */
+  const BX = (() => {
+    const L = [[43.51238,19.14024,"Metaljka","ba-me"],[42.87031,17.84962,"Čepikuće","hr-ba"],[43.77764,16.75577,"Livno","ba-hr"],[44.8769,19.08496,"Jamena","rs-ba"],[45.22019,16.54702,"Kostajnica","ba-hr"],[43.36212,17.27272,"Vituša","hr-ba"],[44.87515,15.76401,"Izačić - Ličko Petrovo Selo","ba-hr"],[42.41775,22.52661,"Ribarci","rs-bg"],[42.75878,20.28896,"Kullë","me-xk"],[42.86194,18.4798,"Vraćenovići","ba-me"],[43.64924,16.94121,"Tomislavgrad","ba-hr"],[45.26543,16.91884,"Gradina - Jasenovac","hr-ba"],[42.68404,18.54991,"Сепаљ До","ba-me"],[46.15811,20.11574,"Tiszasziget Border Crossing - EU citizens only","rs-hu"],[40.9113,20.73545,"Tushemisht","al-mk"],[43.03747,18.65465,"Bobotovo","ba-me"],[42.90766,20.33363,"Dračenovac","me-rs"],[46.03591,19.3806,"Gornji Tavankut","rs-hu"],[45.19763,15.79244,"Velika Kladuša - Maljevac","hr-ba"],[43.55788,17.04397,"Dvorine","ba-hr"],[42.71263,18.55632,"Klobuk","ba-me"],[45.06248,15.74408,"Hadžin Potok","hr-ba"],[43.41317,19.377,"Čemerno","me-rs"],[42.31325,21.88161,"Пелинце","rs-mk"],[43.58167,19.41992,"Ustibar","rs-ba"],[42.3627,21.55099,"Интегрисани прелаз Мучибаба (RS) / Vendkalimi kufitar Muçibabë (KS)","rs-xk"],[43.39676,19.04326,"Vitine-Šula","ba-me"],[42.21991,22.45961,"Гюешево","bg-mk"],[46.14296,19.84468,"Ásotthalom/Бачки Виногради","hu-rs"],[42.44799,21.62809,"Dobrosin","xk-rs"],[42.80039,20.22122,"Kula","xk-me"],[45.52741,20.81841,"Međa","rs-ro"],[45.93117,18.93557,"Сантово","rs-hu"],[43.60257,19.49267,"Uvac","rs-ba"],[42.86582,22.6788,"Petačinci","bg-rs"],[41.3967,22.96497,"ГКПП Златарево","mk-bg"],[44.54145,19.18344,"Trbušnica","rs-ba"],[43.46326,17.28217,"Osoje","hr-ba"],[43.34855,18.8467,"Šćepan Polje","me-ba"],[43.1571,18.65262,"Равно-Пољана","me-ba"],[42.302,20.38284,"Kalimi Kufitar Qafë Prushë","al-xk"],[42.41266,20.2221,"Border Crossing - Qafa Morinës","xk-al"],[44.46744,22.1513,"Donji Milanovac","rs-ro"],[45.1853,16.80902,"Hrvatska Dubica","hr-ba"],[41.55979,20.49498,"Border Crossing Bllatë - Blato","al-mk"],[41.99171,20.60953,"Border Crossing - Shishtavec","al-xk"],[45.58785,20.79473,"Ујвар","rs-ro"],[46.16836,19.55906,"Kelebija","rs-hu"],[43.84941,22.38042,"Vrška čuka","bg-rs"],[42.93955,20.28791,"Vuča","me-rs"],[45.16313,17.20492,"Gornji Varoš","ba-hr"],[45.03429,18.70239,"Orašje","ba-hr"],[44.20372,19.35939,"Bratunac","rs-ba"],[42.15584,20.54727,"Kalimi Kufitar Morinë","al-xk"],[45.96649,19.05421,"Ђурић","rs-hu"],[44.88478,18.81363,"Brčko","hr-ba"],[43.16034,17.47828,"Mali Prolog","ba-hr"],[45.06037,18.49286,"Slavonski Šamac","hr-ba"],[45.22543,19.40857,"Bačka Palanka","rs-hr"],[45.17444,19.262,"Berkasovo – Bapska","rs-hr"],[42.32646,22.33151,"Голеш","mk-rs"],[45.75155,20.70094,"Srpska Crnja","rs-ro"],[45.47203,20.84919,"Cruceni","rs-ro"],[45.0477,19.10292,"Bajakovo","hr-rs"],[43.54926,19.1329,"Metaljka","ba-me"],[42.57508,18.43515,"Sitnica","ba-hr"],[43.5286,17.10326,"Cera","hr-ba"],[45.51938,19.08136,"Erdut","rs-hr"],[45.84365,18.85794,"Batina","rs-hr"],[43.42223,17.27475,"Vinjani Donji","hr-ba"],[46.12708,20.26472,"Kübekháza - Rábé Határátkelőhely","rs-hu"],[43.12346,17.56437,"Nova Sela","ba-hr"],[45.13578,17.2034,"Gradiška - Novi most","ba-hr"],[45.1498,17.24894,"Stara Gradiška","hr-ba"],[46.1775,19.98084,"Horgoš - Reske 2","rs-hu"],[45.15563,19.17341,"Šid","rs-hr"],[43.04831,20.66941,"Kašalj","xk-rs"],[45.5778,20.7539,"Srpski Itebej","rs-ro"],[44.67181,22.52808,"Đerdap","rs-ro"],[44.90117,21.55864,"Kaluđerovo","ro-rs"],[43.05337,17.6627,"Gabela Polje I - Gabela","ba-hr"],[42.74768,21.43246,"Mutivodë","xk-rs"],[42.93965,17.57994,"Neum l","hr-ba"],[42.88882,17.65212,"Neum 2","ba-hr"],[45.04979,16.37257,"Dvor","ba-hr"],[45.17636,15.77736,"Pašin Potok","hr-ba"],[44.17941,19.36208,"Pobrđe","rs-ba"],[44.32839,16.19487,"Lička Kaldrma","ba-hr"],[44.71125,15.92914,"Ripač","ba-hr"],[44.17584,16.26313,"Strmica","ba-hr"],[43.09551,22.95474,"Donji Krivodol","rs-bg"],[42.65267,18.15978,"Ivanica - Brgat I","ba-hr"],[42.49268,21.66879,"Končulj","rs-xk"],[42.73524,21.55643,"Kapi","xk-rs"],[43.22671,20.69971,"Mure","rs-xk"],[43.60233,16.98458,"Aržano","ba-hr"],[44.7081,21.64397,"Стара Молдава","rs-ro"],[43.18574,19.76036,"Gostun","rs-me"],[45.11154,18.30541,"Svilaj","ba-hr"],[43.97477,19.54366,"Bajina Bašta - Skelani","rs-ba"],[43.14663,19.78041,"Dobrakovo","me-rs"],[45.17318,19.35661,"Sot","rs-hr"],[42.91237,17.6705,"Neum II - Zaton Doli","hr-ba"],[43.10466,17.60704,"Zvirići","ba-hr"],[44.15399,22.62952,"Mokranje","bg-rs"],[43.337,19.47537,"Jabuka","rs-me"],[42.99776,22.83324,"Gradina","rs-bg"],[42.23816,21.7033,"Preševo - Miratovac","rs-mk"],[42.68473,20.06367,"Малисорски катуни","me-xk"],[42.24463,21.66488,"Miratovac","mk-rs"],[42.94476,17.621,"Vukov klanac","ba-hr"],[42.25342,21.54949,"Белановце - Станчиќ / Vendkalimi Kufitar Stançiç - Bellanoc","mk-xk"],[41.43534,20.54016,"Џепиште-Требиште","al-mk"],[41.64862,22.96415,"Berovo","bg-mk"],[41.09113,20.60822,"Border crossing Qafë Thanë","mk-al"],[40.91894,20.8997,"Goricë","mk-al"],[41.13099,22.55034,"Εύζωνοι","gr-mk"],[43.31884,17.29734,"Drinovačko Brdo - Slivno","ba-hr"],[43.21771,17.42811,"Orahovlje - Orah","ba-hr"],[45.99186,20.359,"Vălcani","ro-rs"],[41.85626,20.6209,"Strezhimir–Restelicë","mk-xk"],[44.77614,19.34277,"Badovinci","rs-ba"],[43.76203,19.46741,"Vardište","rs-ba"],[42.13734,21.3055,"Блаце","xk-mk"],[41.9868,22.87527,"Obel","bg-mk"],[42.56341,21.75204,"Muhovac","rs-xk"],[42.93669,21.2433,"Merdare","xk-rs"],[44.97557,15.78303,"Kordunski Ljeskovac (HR)","hr-ba"],[44.92185,19.31121,"Sremska Rača","ba-rs"],[44.30387,22.56392,"Kusjak","rs-ro"],[42.50631,21.64142,"Dheu i Bardhë","rs-xk"],[41.17456,22.7533,"Συνοριακός Σταθμός Δοϊράνης","mk-gr"],[42.96169,20.54865,"Brnjak","rs-xk"],[40.91736,21.41786,"Συνοριακός Σταθμός Νίκης","gr-mk"],[45.87753,20.57569,"Lunga","rs-ro"],[45.23123,21.27402,"Vama Moravița","ro-rs"],[42.79793,22.44909,"Strezimirovci","rs-bg"],[42.80936,17.89081,"Slano","hr-ba"],[43.18638,17.43529,"Veliki Prolog","ba-hr"],[44.39783,19.11742,"Mali Zvornik","ba-rs"],[42.16359,21.18657,"Glloboqicë","xk-mk"],[44.68521,21.6027,"Usije","ro-rs"],[45.14872,18.00566,"Slavonski Brod","ba-hr"]];
+    const URL = "https://raw.githubusercontent.com/daxerman1979/city_helper/data/borders.json";
+    const CN = {rs: "Serbia", ba: "Bosnia & Herzegovina", mk: "North Macedonia", xk: "Kosovo", hr: "Croatia", me: "Montenegro", hu: "Hungary", ro: "Romania", bg: "Bulgaria", al: "Albania", gr: "Greece"};
+    const SRC = {rs: "Border Police of Serbia (via AMSS)", ba: "BIHAMK"};
+    const P = L.map(([lat, lon, name, cs], i) => ({i, lat, lon, name, cs, data: []}));
+    let st = {loading: true, error: false, updated: null}, pr = null;
+    const norm = s => (s || "").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/đ/g, "d").replace(/[^a-z0-9 ]/g, " ").replace(/\s+/g, " ").trim();
+    const km = (a, b) => haversine({lat: a.lat, lon: a.lon}, {lat: b.lat, lon: b.lon});
+    const lvl = m => m == null ? "n" : m <= 30 ? "g" : m <= 90 ? "y" : "r";
+    // isti prelaz se u izvoru i u OpenStreetMap-u zove po različitim mestima
+    const ALIAS = {"novi grad": "dvor", "samac": "slavonski samac", "brod": "slavonski brod", "hum": "scepan polje", "kozarska dubica": "hrvatska dubica",
+      "raca": "sremska raca", "popovi": "badovinci", "sepak": "trbusnica", "karakaj": "mali zvornik", "skelani": "bajina basta", "vardiste": "kotroman",
+      "deleusa": "vracenovici", "zupci": "sitnica", "bijaca": "nova sela", "gradiska": "stara gradiska", "gorica": "vinjani donji", "vaganj": "livno",
+      "kamensko": "arzano", "gradina": "gradina", "ivanica": "ivanica", "velika kladusa": "velika kladusa", "neum ii": "neum ii zaton", "neum i": "neum l"};
+    function attach(items){
+      P.forEach(p => p.data = []);
+      const add = (p, d) => { if (!p.data.some(x => x.src === d.src && x.name === d.name)) p.data.push(d); };
+      const rest = [];
+      items.forEach(d => {   // 1. po imenu (OSM ime sadrži ime iz izvora ili poznati par), najbliži ako ih ima više
+        const nk = norm(d.name), al = d.src === "ba" && ALIAS[nk], key = al || nk.replace(/ i+$/, "");
+        let best = null, bd = 1e9;
+        if (key.length >= 3) P.forEach(p => { if (!p.cs.includes(d.src)) return; const n = norm(p.name); if (!(" " + n + " ").includes(" " + key + " ") && !n.startsWith(key)) return;
+          const dd = d.lat != null ? km(p, d) : 0; if (dd < bd && (al || dd < 60)){ bd = dd; best = p; } });
+        best ? add(best, d) : rest.push(d);
+      });
+      rest.forEach(d => {   // 2. ostali: najbliži slobodan prelaz u blizini (srpske koordinate su tačne, pa se mogu i dodati)
+        if (d.lat == null) return;
+        let best = null, bd = 1e9; const lim = d.src === "rs" ? 5 : 6;
+        P.forEach(p => { if (!p.cs.includes(d.src) || p.data.some(x => x.src === d.src)) return; const dd = km(p, d); if (dd < bd && dd < lim){ bd = dd; best = p; } });
+        if (!best && d.src === "rs"){ best = {i: P.length, lat: d.lat, lon: d.lon, name: d.name, cs: "rs", data: []}; P.push(best); }
+        if (best) add(best, d);
+      });
+    }    const label = p => { const own = p.data.find(d => !norm(p.name).includes(norm(d.name).replace(/ i+$/, "")));
+      return (own ? own.name + " – " : "") + p.name.replace(/\s*\/.*$/, ""); };
+    const worst = p => { let m = null; p.data.forEach(d => [d.car && d.car.out, d.car && d.car.in].forEach(w => { if (w && w.m != null) m = Math.max(m == null ? 0 : m, w.m); })); return m; };
+    const geo = () => ({type: "FeatureCollection", features: P.map(p => { const w = worst(p), lv = lvl(w);
+      return {type: "Feature", properties: {i: p.i, name: label(p), lvl: lv, sk: {r: 0, y: 1, g: 2, n: 3}[lv]}, geometry: {type: "Point", coordinates: [p.lon, p.lat]}}; })});
+    function load(){
+      if (pr) return pr;
+      pr = (async () => {
+        try {
+          const r = await fetch(URL + "?t=" + Math.floor(Date.now() / 300000), {cache: "no-store"});
+          if (!r.ok) throw new Error(r.status);
+          const j = await r.json(); attach(j.items || []); st = {loading: false, error: false, updated: j.updated};
+        } catch (e) { st = {loading: false, error: true, updated: null}; }
+        const s = map.getSource("borders"); if (s) s.setData(geo());
+        setTimeout(() => { pr = null; load(); }, 15 * 60000);   // osvežavanje dok je aplikacija otvorena
+      })();
+      return pr;
+    }
+    return {geo, load, lvl, label, CN, SRC, get: i => P[i], state: () => st};
+  })();
   const SHOPS = ["grocery", "shop", "bakery", "butcher", "alcohol_shop", "clothing_store", "pharmacy"];
   map.on("style.load", () => {
     const has = id => !!map.getLayer(id), layers = map.getStyle().layers;
@@ -1911,6 +1992,23 @@ const RV = (() => {
       layout: {"icon-image": iconOf, "icon-size": ["interpolate", ["linear"], ["zoom"], 15, .8, 18, 1.05], "symbol-sort-key": ["match", ["get", "class"], "grocery", 0, "parking", 2, 1]}});
     if (!has("poi_police")) map.addLayer({id: "poi_police", type: "symbol", source: "openmaptiles", "source-layer": "poi", minzoom: 12,
       filter: ["==", ["get", "class"], "police"], layout: {"icon-image": "neo_police", "icon-size": ["interpolate", ["linear"], ["zoom"], 12, .7, 18, 1.05], "icon-allow-overlap": true}});
+    // granični prelazi (Srbija, BiH, S. Makedonija, Kosovo i susedi); boja prstena = zvanično čekanje za auta
+    Object.entries({bord_g: "#39ff88", bord_y: "#ffe600", bord_r: "#ff3b6b", bord_n: "#a99cff"}).forEach(([id, col]) => {
+      if (map.hasImage(id)) return;
+      const S = 72, c = document.createElement("canvas"); c.width = c.height = S; const g = c.getContext("2d");
+      g.beginPath(); g.arc(S / 2, S / 2, S / 2 - 6, 0, 7); g.fillStyle = "#100c2a"; g.fill();
+      g.lineWidth = 5; g.strokeStyle = col; g.shadowColor = col; g.shadowBlur = 10; g.stroke(); g.shadowBlur = 0;
+      g.font = "32px 'Segoe UI Emoji','Apple Color Emoji','Noto Color Emoji',sans-serif"; g.textAlign = "center"; g.textBaseline = "middle"; g.fillText("🛂", S / 2, S / 2 + 2);
+      map.addImage(id, g.getImageData(0, 0, S, S), {pixelRatio: 2});
+    });
+    if (!map.getSource("borders")){
+      map.addSource("borders", {type: "geojson", data: BX.geo()}); BX.load();
+      map.addLayer({id: "poi_border", type: "symbol", source: "borders", minzoom: 6,
+        layout: {"icon-image": ["concat", "bord_", ["get", "lvl"]], "icon-size": ["interpolate", ["linear"], ["zoom"], 6, .55, 10, .8, 16, 1.1],
+          "icon-allow-overlap": true, "symbol-sort-key": ["get", "sk"],
+          "text-field": ["step", ["zoom"], "", 9, ["get", "name"]], "text-font": ["Noto Sans Bold"], "text-size": 11, "text-offset": [0, 1.6], "text-anchor": "top", "text-optional": true},
+        paint: {"text-color": "#e9f8ff", "text-halo-color": "#100c2a", "text-halo-width": 1.6}});
+    }
     if (!map.getSource("radius")){
       map.addSource("radius", {type: "geojson", data: circlePoly()});
       map.addLayer({id: "radius_fill", type: "fill", source: "radius", paint: {"fill-color": NEON.cyan, "fill-opacity": .05}});
@@ -1972,8 +2070,8 @@ const RV = (() => {
   $("hDest").addEventListener("input", e => { if (!e.target.value) clearDest(); });
   map.on("click", e => {
     if (e.originalEvent && e.originalEvent.target.closest && e.originalEvent.target.closest(".maplibregl-marker")) return;
-    const pad = 14, hit = map.queryRenderedFeatures([[e.point.x - pad, e.point.y - pad], [e.point.x + pad, e.point.y + pad]], {layers: ["poi_police", "poi_neo"].filter(id => map.getLayer(id))});
-    if (hit.length){ showPoi(hit[0]); return; }
+    const pad = 14, hit = map.queryRenderedFeatures([[e.point.x - pad, e.point.y - pad], [e.point.x + pad, e.point.y + pad]], {layers: ["poi_border", "poi_police", "poi_neo"].filter(id => map.getLayer(id))});
+    if (hit.length){ hit[0].layer.id === "poi_border" ? showBorder(hit[0]) : showPoi(hit[0]); return; }
     setDest(e.lngLat.lat, e.lngLat.lng, "Selected destination"); $("hDest").value = "";
   });
   const KIND = {parking: "🅿️ Parking", police: "🚓 Police", grocery: "🛒 Supermarket", bakery: "🥐 Bakery", butcher: "🥩 Butcher", alcohol_shop: "🍷 Drinks", clothing_store: "👕 Clothes", pharmacy: "💊 Pharmacy", shop: "🛍️ Shop"};
@@ -1996,6 +2094,31 @@ const RV = (() => {
     const st = hours ? OH.status(hours) : null;
     oh.innerHTML = (hours ? (st ? `<i class="${st.open ? "on" : "off"}">${esc(st.text)}</i>` : "") + `<span class="raw">${esc(hours).replace(/;\s*/g, "<br>")}</span>`
       : `<i class="unk">Hours unknown</i>`) + (extra ? `<span class="raw">${esc(extra)}</span>` : "");
+  }
+  function showBorder(f){
+    const p = f.properties, ll = f.geometry.coordinates, b = BX.get(p.i);
+    const el = document.createElement("div"); el.className = "poiBox bordBox";
+    const pair = b.cs.split("-").map(c => BX.CN[c] || c.toUpperCase()).join(" ↔ ");
+    const W = w => w ? `<i class="${BX.lvl(w.m)}">${esc(w.t)}</i>` : `<i class="n">—</i>`;
+    const block = d => {
+      const C = d.src === "rs" ? "Serbia" : "BiH", rows = [], many = b.data.filter(x => x.src === d.src).length > 1;
+      [["🚗 Cars", d.car], ["🚚 Trucks", d.truck]].forEach(([lab, v]) => { if (v && (v.out || v.in)) rows.push(`<tr><th>${lab}</th><td>${W(v.out)}</td><td>${W(v.in)}</td></tr>`); });
+      return (many ? `<span class="sub">${esc(d.name)}</span>` : "") + `<table class="bw"><tr><td></td><td>Exit ${C}</td><td>Entry ${C}</td></tr>${rows.join("") || `<tr><td colspan="3" class="raw">No times published right now.</td></tr>`}</table>`
+        + (d.hours ? `<span class="raw">Open: ${esc(d.hours.replace(/č$/, " h"))}</span>` : "")
+        + (d.note ? `<span class="raw note">${esc(d.note)}</span>` : "")
+        + `<span class="src">Source: ${esc(BX.SRC[d.src])}</span>`;
+    };
+    const st = BX.state();
+    el.innerHTML = `<small>🛂 Border crossing · ${esc(pair)}</small><b>${esc(BX.label(b))}</b><div class="oh">`
+      + (b.data.length ? b.data.map(block).join("") + (st.updated ? `<span class="src">Updated ${new Date(st.updated).toLocaleTimeString("en-GB", {hour: "2-digit", minute: "2-digit"})}</span>` : "")
+        : st.loading ? `<span><span class="spinner"></span> Loading waiting times…</span>`
+        : `<i class="unk">${st.error ? "Waiting times unavailable right now" : /mk|xk/.test(b.cs) && !/rs|ba/.test(b.cs) ? "No official live waiting times are published for this crossing" : "No official waiting time for this crossing"}</i>`)
+      + `</div><button class="poiGo">🧭 Route here</button>`;
+    if (pop) pop.remove();
+    pop = new maplibregl.Popup({className: "neoPop", offset: 16, maxWidth: "290px"}).setLngLat(ll).setDOMContent(el).addTo(map);
+    el.querySelector(".poiGo").onclick = () => { setDest(ll[1], ll[0], BX.label(b)); pop.remove(); };
+    if (!f._again) map.easeTo({center: ll, offset: [0, 150], duration: 500});
+    if (st.loading) BX.load().then(() => { if (pop && pop.getElement() && pop.getElement().contains(el)){ f._again = true; showBorder(f); } });
   }
   $("hRoute").onclick = () => {
     if (!dest) return;

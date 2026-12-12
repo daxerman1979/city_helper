@@ -1,0 +1,41 @@
+# Svakih 15 minuta preuzima zvanična zadržavanja na granicama (Srbija, BiH)
+# i objavljuje borders.json na grani "data". Aplikacija ga čita sa
+# raw.githubusercontent.com, što radi i na telefonu. Besplatno (javni repo).
+name: Border waits
+
+on:
+  schedule:
+    - cron: "*/15 * * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: borders
+  cancel-in-progress: false
+
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: scripts
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Fetch official border waits
+        run: |
+          mkdir out
+          python scripts/borders.py out/borders.json
+      - name: Publish to data branch
+        run: |
+          cd out
+          git init -q -b data
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add borders.json
+          git commit -q -m "Border waits $(date -u +%Y-%m-%dT%H:%MZ)"
+          git push -q -f "https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/${{ github.repository }}.git" data
