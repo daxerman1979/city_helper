@@ -1,0 +1,1428 @@
+<!DOCTYPE html>
+<html lang="sr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0b1220">
+<title>Cene goriva u blizini</title>
+<style>
+:root{
+  --bg:#f2f4f8;--card:#ffffff;--text:#121826;--muted:#6b7385;--line:#e5e8ef;
+  --accent:#2563eb;--accent2:#7c3aed;--good:#16a34a;--mid:#f59e0b;--bad:#ef4444;
+  --chip:#eef1f6;--shadow:0 6px 24px rgba(16,24,40,.08);--r:18px;
+}
+@media (prefers-color-scheme:dark){:root{
+  --bg:#0b1220;--card:#141c2e;--text:#eef2f8;--muted:#8d97ab;--line:#222c41;
+  --chip:#1c2538;--shadow:0 6px 24px rgba(0,0,0,.35);
+}}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0}
+body{font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:var(--bg);color:var(--text);
+  padding-bottom:env(safe-area-inset-bottom)}
+.wrap{max-width:860px;margin:0 auto;padding:0 14px 40px}
+@keyframes fadeUp{from{opacity:0;transform:translateY(14px) scale(.98)}to{opacity:1;transform:none}}
+@keyframes shimmer{to{background-position:-200% 0}}
+@keyframes spin{to{transform:rotate(360deg)}}
+@keyframes pulse{0%,100%{transform:scale(1)}50%{transform:scale(1.06)}}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+.hero{background:linear-gradient(135deg,#1e3a8a,#4f46e5 55%,#7c3aed);color:#fff;
+  padding:calc(env(safe-area-inset-top) + 22px) 18px 70px;border-radius:0 0 28px 28px;position:relative;overflow:hidden}
+.hero::after{content:"";position:absolute;width:260px;height:260px;border-radius:50%;right:-80px;top:-90px;
+  background:radial-gradient(circle,rgba(255,255,255,.18),transparent 70%)}
+.hero h1{margin:0;font-size:1.55rem;letter-spacing:-.02em}
+.hero p{margin:6px 0 0;opacity:.85;font-size:.92rem}
+</style>
+<header class="hero">
+  <button class="mapBtn" id="toMap">🗺️ Mapa</button>
+  <div class="wrap" style="padding:0">
+    <h1>⛽ Cene goriva</h1>
+    <p>Najjeftinije pumpe u tvojoj blizini · Austrija</p>
+  </div>
+</header>
+
+<style>
+.panel{background:var(--card);border-radius:var(--r);box-shadow:var(--shadow);padding:14px;margin-top:-50px;position:relative;z-index:2;animation:fadeUp .5s ease both}
+.search{display:flex;gap:8px}
+.search input{flex:1;min-width:0;font:inherit;font-size:16px;padding:13px 14px;border-radius:14px;border:1px solid var(--line);background:var(--bg);color:var(--text);outline:none;transition:border-color .2s,box-shadow .2s}
+.search input:focus{border-color:var(--accent);box-shadow:0 0 0 4px rgba(37,99,235,.15)}
+.ibtn{flex:0 0 48px;height:48px;border-radius:14px;border:0;font-size:1.2rem;cursor:pointer;color:#fff;background:linear-gradient(135deg,var(--accent),var(--accent2));transition:transform .15s}
+.ibtn:active{transform:scale(.92)}
+.ibtn.ghost{background:var(--chip);color:var(--text)}
+.ibtn:disabled{opacity:.5}
+.seg{display:flex;background:var(--chip);border-radius:14px;padding:4px;margin-top:12px;position:relative}
+.seg button{flex:1;border:0;background:none;font:inherit;font-size:.9rem;font-weight:600;color:var(--muted);padding:10px 4px;border-radius:11px;cursor:pointer;position:relative;z-index:1;transition:color .25s}
+.seg button.on{color:var(--text)}
+.seg .pill{position:absolute;top:4px;bottom:4px;left:4px;border-radius:11px;background:var(--card);box-shadow:0 2px 8px rgba(0,0,0,.12);transition:transform .35s cubic-bezier(.3,1.4,.5,1),width .35s}
+.rad{display:flex;align-items:center;gap:12px;margin-top:14px;font-size:.88rem;color:var(--muted)}
+.rad input{flex:1;accent-color:var(--accent)}
+.rad b{color:var(--text);min-width:52px;text-align:right}
+.status{font-size:.85rem;color:var(--muted);margin-top:10px;min-height:1.2em;display:flex;gap:8px;align-items:center}
+.status.err{color:var(--bad)}
+.spinner{width:14px;height:14px;border:2px solid var(--line);border-top-color:var(--accent);border-radius:50%;animation:spin .8s linear infinite;flex:0 0 auto}
+.progress{height:4px;background:var(--chip);border-radius:4px;margin-top:8px;overflow:hidden;opacity:0;transition:opacity .3s}
+.progress.show{opacity:1}
+.progress i{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--accent),var(--accent2));transition:width .3s ease}
+</style>
+<main class="wrap">
+  <section class="panel">
+    <div class="search">
+      <input id="city" type="search" enterkeyhint="search" placeholder="Grad ili adresa, npr. Linz" autocomplete="off">
+      <button class="ibtn" id="cityBtn" aria-label="Traži">🔎</button>
+      <button class="ibtn ghost" id="geoBtn" aria-label="Moja lokacija">📍</button>
+    </div>
+    <div class="seg" id="fuelSeg">
+      <span class="pill"></span>
+      <button data-f="DIE" class="on">Dizel</button>
+      <button data-f="SUP">Super 95</button>
+      <button data-f="GAS">CNG</button>
+    </div>
+    <div class="rad">Radijus <input id="radius" type="range" min="2" max="20" step="1" value="10"><b id="radVal">10 km</b></div>
+    <div class="status" id="status">Upiši grad ili pritisni 📍 za svoju lokaciju.</div>
+    <div class="progress" id="prog"><i></i></div>
+  </section>
+
+<style>
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-top:16px}
+.stat{background:var(--card);border-radius:16px;padding:12px;box-shadow:var(--shadow);animation:fadeUp .5s ease both}
+.stat small{display:block;font-size:.7rem;text-transform:uppercase;letter-spacing:.06em;color:var(--muted)}
+.stat strong{display:block;font-size:1.25rem;margin-top:4px;font-variant-numeric:tabular-nums;letter-spacing:-.02em}
+.stat.g strong{color:var(--good)}.stat.b strong{color:var(--bad)}
+.save{margin-top:10px;border-radius:16px;padding:12px 14px;font-size:.9rem;background:linear-gradient(135deg,rgba(22,163,74,.14),rgba(22,163,74,.05));border:1px solid rgba(22,163,74,.25);animation:fadeUp .5s .1s ease both}
+.save b{color:var(--good)}
+.chart{background:var(--card);border-radius:16px;box-shadow:var(--shadow);padding:14px;margin-top:10px;animation:fadeUp .5s .15s ease both}
+.chart h3{margin:0 0 10px;font-size:.8rem;text-transform:uppercase;letter-spacing:.06em;color:var(--muted)}
+.hist{display:flex;align-items:flex-end;gap:4px;height:70px}
+.hist div{flex:1;border-radius:5px 5px 2px 2px;transform-origin:bottom;transform:scaleY(0);transition:transform .7s cubic-bezier(.2,.9,.3,1.2)}
+.hist.go div{transform:scaleY(1)}
+.histx{display:flex;justify-content:space-between;font-size:.72rem;color:var(--muted);margin-top:6px;font-variant-numeric:tabular-nums}
+</style>
+  <section id="overview" hidden>
+    <div class="stats">
+      <div class="stat g"><small>Najjeftinije</small><strong id="sMin">–</strong></div>
+      <div class="stat" style="animation-delay:.05s"><small>Prosek</small><strong id="sAvg">–</strong></div>
+      <div class="stat b" style="animation-delay:.1s"><small>Najskuplje</small><strong id="sMax">–</strong></div>
+    </div>
+    <div class="save" id="save"></div>
+    <div class="chart">
+      <h3>Raspodela cena</h3>
+      <div class="hist" id="hist"></div>
+      <div class="histx"><span id="hMin"></span><span id="hMax"></span></div>
+    </div>
+  </section>
+
+<style>
+.bar{display:flex;gap:8px;align-items:center;margin:18px 0 10px;flex-wrap:wrap}
+.chip{border:1px solid var(--line);background:var(--card);color:var(--text);font:inherit;font-size:.85rem;padding:8px 13px;border-radius:99px;cursor:pointer;transition:all .2s}
+.chip.on{background:var(--text);color:var(--bg);border-color:var(--text)}
+.chip:active{transform:scale(.95)}
+.sp{flex:1}
+.list{display:grid;gap:10px}
+@media(min-width:680px){.list{grid-template-columns:1fr 1fr}}
+.st{background:var(--card);border-radius:var(--r);box-shadow:var(--shadow);padding:14px;position:relative;overflow:hidden;
+  animation:fadeUp .45s ease both;border:2px solid transparent;transition:transform .2s}
+.st:active{transform:scale(.985)}
+.st.best{border-color:var(--good)}
+.st.best::before{content:"🏆 Najbolja cena";position:absolute;top:0;right:0;background:var(--good);color:#fff;font-size:.7rem;font-weight:700;padding:4px 10px;border-radius:0 0 0 12px}
+.top{display:flex;gap:12px;align-items:flex-start}
+.rank{flex:0 0 34px;height:34px;border-radius:11px;display:grid;place-items:center;font-weight:800;font-size:.9rem;background:var(--chip);color:var(--muted)}
+.st.best .rank{background:var(--good);color:#fff;animation:pulse 2s ease-in-out infinite}
+.info{flex:1;min-width:0}
+.name{font-weight:700;font-size:1rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;padding-right:4px}
+.st.best{padding-top:34px}
+.addr{font-size:.82rem;color:var(--muted);margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.meta{display:flex;gap:6px;margin-top:8px;flex-wrap:wrap}
+.tag{font-size:.72rem;font-weight:600;padding:3px 8px;border-radius:99px;background:var(--chip);color:var(--muted)}
+.tag.open{background:rgba(22,163,74,.14);color:var(--good)}
+.tag.closed{background:rgba(239,68,68,.14);color:var(--bad)}
+.price{text-align:right;flex:0 0 auto}
+.price b{font-size:1.5rem;letter-spacing:-.03em;font-variant-numeric:tabular-nums;display:block;line-height:1.1}
+.price small{font-size:.72rem;color:var(--muted)}
+.price .na{font-size:.85rem;color:var(--muted);font-weight:500}
+.meter{height:6px;border-radius:6px;background:var(--chip);margin-top:12px;overflow:hidden}
+.meter i{display:block;height:100%;border-radius:6px;width:0;transition:width .9s cubic-bezier(.2,.9,.3,1)}
+.foot{display:flex;justify-content:space-between;align-items:center;margin-top:10px;font-size:.8rem;color:var(--muted)}
+.nav{border:0;font-family:inherit;cursor:pointer;transition:transform .15s}.nav:active{transform:scale(.94)}
+.nav{text-decoration:none;font-weight:700;font-size:.85rem;color:#fff;background:linear-gradient(135deg,var(--accent),var(--accent2));padding:9px 14px;border-radius:12px}
+.sk{height:118px;border-radius:var(--r);background:linear-gradient(90deg,var(--card) 25%,var(--chip) 50%,var(--card) 75%);background-size:200% 100%;animation:shimmer 1.3s linear infinite}
+.empty{text-align:center;color:var(--muted);padding:30px 10px;animation:fadeUp .4s ease both}
+.note{font-size:.76rem;color:var(--muted);margin-top:16px;line-height:1.5;text-align:center}
+</style>
+  <section id="results" hidden>
+    <div class="bar">
+      <button class="chip on" data-s="price">💶 Cena</button>
+      <button class="chip" data-s="dist">📏 Udaljenost</button>
+      <span class="sp"></span>
+      <button class="chip" id="openOnly">Samo otvorene</button>
+    </div>
+    <div class="list" id="list"></div>
+    <p class="note">Po austrijskom zakonu E-Control objavljuje cene samo za najjeftinije pumpe u oblasti, pa neke nemaju cenu. Podaci: E-Control Spritpreisrechner · Geokodiranje i rute: OpenStreetMap / OSRM.</p>
+  </section>
+</main>
+
+<style>
+.rv{position:fixed;inset:0;z-index:50;background:#0b1220;opacity:0;transition:opacity .35s;overflow:hidden}
+.rv.show{opacity:1}
+.rv canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none;display:block}
+.glass{background:rgba(12,18,32,.72);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);color:#fff}
+.rvTop{position:absolute;left:10px;right:10px;top:calc(env(safe-area-inset-top) + 10px);display:flex;gap:10px;align-items:center;border-radius:18px;padding:10px 10px 10px 14px;z-index:3;transform:translateY(-30px);opacity:0;transition:all .5s cubic-bezier(.3,1.3,.5,1) .1s}
+.rv.show .rvTop{transform:none;opacity:1}
+.rvTop .t{flex:1;min-width:0}
+.rvTop b{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.rvTop small{opacity:.75;font-size:.78rem;display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.rvX{flex:0 0 40px;height:40px;border-radius:12px;border:0;background:rgba(255,255,255,.14);color:#fff;font-size:1.05rem;cursor:pointer}
+.rvBtns{position:absolute;right:12px;z-index:3;display:flex;flex-direction:column;gap:8px;bottom:calc(var(--peek,160px) + 14px);transition:bottom .45s cubic-bezier(.2,.9,.3,1)}
+.rvBtns button{width:46px;height:46px;border-radius:15px;border:0;font-size:1.1rem;cursor:pointer;transition:transform .15s,background .2s}
+.rvBtns button:active{transform:scale(.9)}
+.rvBtns button.on{background:var(--accent)}
+.sheet{position:absolute;left:0;right:0;bottom:0;z-index:4;background:var(--card);color:var(--text);border-radius:24px 24px 0 0;box-shadow:0 -10px 30px rgba(0,0,0,.3);
+  padding:6px 16px calc(env(safe-area-inset-bottom) + 10px);height:min(62vh,520px);display:flex;flex-direction:column;
+  transform:translateY(100%);transition:transform .5s cubic-bezier(.2,.9,.3,1)}
+.rv.show .sheet{transform:translateY(calc(100% - var(--peek,160px)))}
+.rv.show .sheet.open{transform:none}
+.grab{width:42px;height:5px;border-radius:5px;background:var(--line);margin:6px auto 10px;flex:0 0 auto}
+.sumTap{cursor:pointer;flex:0 0 auto}
+.sumrow{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap}
+.sumrow .big{font-size:1.7rem;font-weight:800;letter-spacing:-.03em;color:var(--good)}
+.sumrow .mid{font-size:1rem;font-weight:600}
+.sumrow .eta{font-size:.85rem;color:var(--muted)}
+.from{font-size:.8rem;color:var(--muted);margin-top:4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.steps{overflow:auto;margin-top:12px;-webkit-overflow-scrolling:touch;flex:1}
+.step{display:flex;gap:12px;align-items:center;padding:10px 2px;border-bottom:1px solid var(--line);cursor:pointer;animation:fadeUp .4s ease both;transition:background .2s}
+.step.on{background:rgba(37,99,235,.1);border-radius:12px}
+.step .ic{width:38px;height:38px;border-radius:12px;background:var(--chip);display:grid;place-items:center;font-size:1.05rem;flex:0 0 auto;transition:all .25s}
+.step.on .ic{background:var(--accent);transform:scale(1.08)}
+.step .tx{flex:1;min-width:0;font-size:.92rem;font-weight:600}
+.step .tx span{display:block;font-weight:400;font-size:.8rem;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.rvLoad{position:absolute;inset:0;display:flex;flex-direction:column;gap:14px;align-items:center;justify-content:center;color:#fff;z-index:2;font-size:.95rem;text-align:center;padding:20px;transition:opacity .4s}
+.rvLoad .spinner{width:34px;height:34px;border-width:3px;border-color:rgba(255,255,255,.2);border-top-color:#fff}
+.rvLoad.hide{opacity:0;pointer-events:none}
+
+.navGo{width:100%;margin-top:12px;border:0;border-radius:14px;padding:13px;font:inherit;font-weight:700;font-size:1rem;color:#fff;cursor:pointer;
+  background:linear-gradient(135deg,#16a34a,#0ea5e9);box-shadow:0 6px 18px rgba(22,163,74,.35);transition:transform .15s}
+.navGo:active{transform:scale(.97)}
+.navBan,.navBot,.nSpd,.camS{position:absolute;z-index:5;opacity:0;pointer-events:none;transition:all .5s cubic-bezier(.3,1.3,.5,1)}
+.navBan{left:10px;right:10px;top:calc(env(safe-area-inset-top) + 10px);display:flex;gap:12px;align-items:center;padding:12px 14px;border-radius:20px;color:#fff;
+  background:linear-gradient(135deg,#0f7a43,#13915a);box-shadow:0 10px 28px rgba(0,0,0,.35);transform:translateY(-40px)}
+.navBan.soon{background:linear-gradient(135deg,#1d4ed8,#4f46e5)}
+.nIc{flex:0 0 54px;height:54px;border-radius:16px;background:rgba(255,255,255,.18);display:grid;place-items:center;font-size:1.7rem}
+.navBan.soon .nIc{animation:pulse 1s ease-in-out infinite}
+.nTx{flex:1;min-width:0}
+.nTx b{display:block;font-size:1.6rem;letter-spacing:-.02em;line-height:1.1}
+.nTx span{display:block;font-weight:600;font-size:.98rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.nTx small{display:block;opacity:.8;font-size:.8rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.nSpd{left:12px;bottom:calc(env(safe-area-inset-bottom) + 92px);width:62px;height:62px;border-radius:50%;display:flex;flex-direction:column;align-items:center;justify-content:center;transform:scale(.6)}
+.nSpd b{font-size:1.25rem;line-height:1}.nSpd small{font-size:.6rem;opacity:.75}
+.navBot{left:10px;right:10px;bottom:calc(env(safe-area-inset-bottom) + 10px);display:flex;gap:8px;align-items:center;padding:10px 10px 10px 16px;border-radius:20px;
+  background:var(--card);color:var(--text);box-shadow:0 -6px 24px rgba(0,0,0,.3);transform:translateY(40px)}
+.nr{flex:1;min-width:0}.nr b{display:block;font-size:1.3rem;color:var(--good)}.nr small{display:block;font-size:.8rem;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.nb{border:0;border-radius:14px;height:46px;min-width:52px;padding:0 14px;font:inherit;font-weight:700;cursor:pointer;background:var(--chip);color:var(--text)}
+.nb.ex{background:#ef4444;color:#fff}
+.camS{right:12px;bottom:calc(env(safe-area-inset-bottom) + 104px);width:46px;height:46px;border-radius:23px;display:flex;align-items:center;justify-content:flex-end;gap:10px;overflow:hidden;transform:translateY(20px);transition:opacity .5s,transform .5s cubic-bezier(.3,1.3,.5,1),width .4s cubic-bezier(.3,1.2,.5,1)}
+.camS.open{width:min(280px,calc(100vw - 100px))}
+.camS input{flex:1;min-width:60px;accent-color:#4ea1ff;margin-left:16px;opacity:0;transition:opacity .25s}.camS.open input,.camS.open b{opacity:1}
+.camS b{min-width:34px;text-align:right;font-size:.85rem;opacity:0;transition:opacity .25s;white-space:nowrap}
+.camS button{flex:0 0 46px;height:46px;border:0;background:none;font-size:1.2rem;cursor:pointer;color:#fff}
+.wxChip{position:absolute;z-index:3;left:12px;top:calc(env(safe-area-inset-top) + 76px);font-size:.8rem;font-weight:600;padding:7px 12px;border-radius:99px;animation:fadeUp .5s ease both}
+.wxChip[hidden]{display:none}
+.rv.navOn .wxChip{top:calc(env(safe-area-inset-top) + 108px);z-index:6}
+.rv.navOn .navBan,.rv.navOn .navBot,.rv.navOn .nSpd,.rv.navOn .camS{opacity:1;pointer-events:auto;transform:none}
+.rv.navOn .rvTop,.rv.navOn .rvBtns{opacity:0;pointer-events:none}
+.rv.navOn .sheet{transform:translateY(110%)!important}
+</style>
+<div class="rv" id="rv" hidden>
+  <canvas id="rvCanvas"></canvas>
+  <div class="rvLoad" id="rvLoad"><span class="spinner"></span><span id="rvLoadTx">Računam rutu…</span></div>
+  <div class="rvTop glass">
+    <div class="t"><b id="rvName">Pumpa</b><small id="rvAddr"></small></div>
+    <button class="rvX" id="rvClose" aria-label="Zatvori">✕</button>
+  </div>
+  <div class="rvBtns">
+    <button class="glass" id="rvIn" aria-label="Uvećaj">＋</button>
+    <button class="glass" id="rvOut" aria-label="Umanji">－</button>
+    <button class="glass" id="rvFit" aria-label="Cela ruta">🗺️</button>
+    <button class="glass" id="rvFollow" aria-label="Prati auto">🚗</button>
+  </div>
+  <div class="navBan" id="navBan"><div class="nIc" id="nIc">⬆️</div><div class="nTx"><b id="nDist">–</b><span id="nText"></span><small id="nName"></small></div></div>
+  <div class="nSpd glass" id="nSpd"><b>0</b><small>km/h</small></div>
+  <div class="camS glass" id="camS"><input type="range" id="camH" min="0.5" max="4" step="0.1" value="1" aria-label="Visina kamere iza auta"><b id="camV">1×</b><button id="camBtn" aria-label="Visina kamere">📷</button></div>
+  <div class="wxChip glass" id="wxChip" hidden></div>
+  <div class="navBot" id="navBot">
+    <div class="nr"><b id="nRem">–</b><small id="nRemD"></small></div>
+    <button class="nb" id="nSpeed" aria-label="Brzina simulacije">3×</button>
+    <button class="nb ex" id="nExit">Kraj</button>
+  </div>
+  <div class="sheet" id="rvSheet">
+    <div class="sumTap" id="rvSum">
+      <div class="grab"></div>
+      <div class="sumrow"><span class="big" id="rvDur">–</span><span class="mid" id="rvDist"></span><span class="eta" id="rvEta"></span></div>
+      <div class="from" id="rvFrom"></div>
+      <button class="navGo" id="navGo">🧭 Kreni — navigacija</button>
+    </div>
+    <div class="steps" id="rvSteps"></div>
+  </div>
+</div>
+
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.css">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.js"></script>
+<style>
+#home{position:fixed;inset:0;z-index:20;background:var(--bg);transition:opacity .45s,transform .45s}
+#home.out{opacity:0;transform:scale(1.05);pointer-events:none}
+#map{position:absolute;inset:0;isolation:isolate;background:var(--bg)}
+@media (prefers-color-scheme:dark){#map .leaflet-tile-pane{filter:invert(1) hue-rotate(180deg) brightness(.95) contrast(.9) saturate(.75)}}
+.hTop{position:absolute;z-index:1000;left:10px;right:10px;top:calc(env(safe-area-inset-top) + 10px);background:var(--card);border-radius:20px;box-shadow:var(--shadow);padding:10px;animation:fadeUp .5s ease both}
+.hTop .search input{font-size:16px}
+.hRad{display:flex;align-items:center;gap:10px;margin-top:10px;font-size:.85rem;color:var(--muted)}
+.hRad input{flex:1;accent-color:var(--accent)}.hRad b{min-width:48px;text-align:right;color:var(--text)}
+.hPin{position:absolute;left:50%;top:50%;z-index:900;transform:translate(-50%,-92%);font-size:2.4rem;pointer-events:none;filter:drop-shadow(0 4px 4px rgba(0,0,0,.35));animation:hpin 1.6s ease-in-out infinite}
+@keyframes hpin{0%,100%{transform:translate(-50%,-92%)}50%{transform:translate(-50%,-110%)}}
+.hBot{position:absolute;z-index:1000;left:12px;right:12px;bottom:calc(env(safe-area-inset-bottom) + 16px);animation:fadeUp .6s .1s ease both}
+.hBtns{display:flex;gap:10px}.hBtns .hGo{flex:1}.hRoute{background:linear-gradient(135deg,#16a34a,#0ea5e9)!important;box-shadow:0 10px 28px rgba(22,163,74,.4)!important}.hRoute[hidden]{display:none}
+.dpin{position:absolute;left:0;top:0;transform:translate(-50%,-88%);font-size:2.2rem;filter:drop-shadow(0 3px 3px rgba(0,0,0,.4));animation:pop .4s cubic-bezier(.3,1.6,.5,1) both;pointer-events:none}
+.hGo{width:100%;border:0;border-radius:20px;padding:17px;font:inherit;font-size:1.15rem;font-weight:800;color:#fff;cursor:pointer;background:linear-gradient(135deg,#2563eb,#7c3aed);box-shadow:0 10px 28px rgba(79,70,229,.45);transition:transform .15s}
+.hGo:active{transform:scale(.97)}.hGo:disabled{opacity:.6}
+.hHint{text-align:center;font-size:.78rem;color:#fff;text-shadow:0 1px 4px rgba(0,0,0,.6);margin-bottom:8px}
+.pmw{background:none;border:0}
+.pm{position:absolute;left:0;top:0;transform:translate(-50%,-50%);white-space:nowrap;background:#fff;color:#111;font:700 12px system-ui,sans-serif;padding:4px 8px;border-radius:99px;border:2px solid #9aa3b5;box-shadow:0 3px 10px rgba(0,0,0,.3);cursor:pointer;animation:pop .4s cubic-bezier(.3,1.6,.5,1) both}
+.pm.best{background:#16a34a;color:#fff;border-color:#fff;font-size:13px;z-index:5}
+.pm.na{color:#777}
+@keyframes pop{from{transform:translate(-50%,-50%) scale(0)}to{transform:translate(-50%,-50%) scale(1)}}
+.mapBtn{z-index:3;position:absolute;right:16px;top:calc(env(safe-area-inset-top) + 20px);border:0;border-radius:12px;padding:9px 14px;font:inherit;font-weight:700;font-size:.88rem;color:#fff;background:rgba(255,255,255,.2);backdrop-filter:blur(8px);cursor:pointer}
+.hero{position:relative}
+</style>
+<div id="home">
+  <div id="map"></div>
+  <div class="hPin">📍</div>
+  <div class="hTop">
+    <div class="search">
+      <input id="hCity" type="search" enterkeyhint="search" placeholder="Grad ili adresa, npr. Linz" autocomplete="off">
+      <button class="ibtn" id="hSearch" aria-label="Traži">🔎</button>
+      <button class="ibtn ghost" id="hGeo" aria-label="Moja lokacija">📍</button>
+    </div>
+    <div class="search" style="margin-top:8px">
+      <input id="hDest" type="search" enterkeyhint="go" placeholder="🏁 Cilj: adresa ili mesto" autocomplete="off">
+      <button class="ibtn" id="hDestBtn" aria-label="Postavi cilj">🏁</button>
+    </div>
+    <div class="hRad">Radijus <input id="hRad" type="range" min="2" max="20" step="1" value="10"><b id="hRadV">10 km</b></div>
+    <div class="status" id="hStatus"></div>
+  </div>
+  <div class="hBot">
+    <div class="hHint">Pomeri mapu tako da ⛽ pretraga bude oko tačke</div>
+    <div class="hBtns"><button class="hGo" id="hGo">⛽ Gorivo</button><button class="hGo hRoute" id="hRoute" hidden>🧭 Do cilja</button></div>
+  </div>
+</div>
+<script>
+const API = "https://api.e-control.at/sprit/1.0/search/gas-stations/by-address";
+const $ = id => document.getElementById(id);
+/* Lokacija: prvo pregledač, a ako je on odbije — Windows lokacija preko lokalnog servera (server.py). */
+function getLocation(ok, fail){
+  const viaServer = () => fetch("/api/lokacija", {cache: "no-store"}).then(r => r.json())
+    .then(j => j.ok ? ok({coords: {latitude: j.lat, longitude: j.lon, accuracy: j.acc}}) : fail(j.reason))
+    .catch(() => fail());
+  if (!navigator.geolocation) return viaServer();
+  navigator.geolocation.getCurrentPosition(ok, viaServer, {enableHighAccuracy: true, timeout: 15000});
+}
+const store = {get(k){try{return localStorage.getItem(k)}catch(e){return null}},set(k,v){try{localStorage.setItem(k,v)}catch(e){}}};
+let origin = {label: "Start", gps: false};
+let fuel = store.get("fuel") || "DIE", center = null, data = [], sortKey = "price", openOnly = false, busy = false;
+
+/* ---------- UI pomoćne ---------- */
+function setStatus(t, mode){
+  const s = $("status");
+  s.className = "status" + (mode === "err" ? " err" : "");
+  s.innerHTML = (mode === "load" ? '<span class="spinner"></span>' : "") + "<span></span>";
+  s.lastChild.textContent = t;
+}
+function progress(p){ $("prog").classList.toggle("show", p != null && p < 1); $("prog").firstChild.style.width = ((p || 0) * 100) + "%"; }
+function setBusy(b){ busy = b; ["cityBtn","geoBtn"].forEach(id => $(id).disabled = b); }
+const eur = v => v.toFixed(3).replace(".", ",") + " €";
+const esc = s => String(s ?? "").replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+
+function countUp(el, to, fmt){
+  const from = parseFloat(el.dataset.v) || to * 0.9, t0 = performance.now(), dur = 700;
+  el.dataset.v = to;
+  if (matchMedia("(prefers-reduced-motion:reduce)").matches) return el.textContent = fmt(to);
+  (function step(t){ const k = Math.min(1, (t - t0) / dur), e = 1 - Math.pow(1 - k, 3);
+    el.textContent = fmt(from + (to - from) * e); if (k < 1) requestAnimationFrame(step); })(t0);
+}
+
+function colorFor(f){ // 0 = najjeftinije (zeleno) → 1 = najskuplje (crveno)
+  const h = 130 - 125 * f; return `hsl(${h} 70% 46%)`;
+}
+
+/* ---------- gorivo (segment) ---------- */
+function paintSeg(){
+  const btns = [...document.querySelectorAll("#fuelSeg button")], i = btns.findIndex(b => b.dataset.f === fuel);
+  btns.forEach(b => b.classList.toggle("on", b.dataset.f === fuel));
+  const pill = document.querySelector("#fuelSeg .pill"), b = btns[i];
+  pill.style.width = b.offsetWidth + "px"; pill.style.transform = `translateX(${b.offsetLeft - 4}px)`;
+}
+document.querySelectorAll("#fuelSeg button").forEach(b => b.onclick = () => {
+  if (fuel === b.dataset.f) return; fuel = b.dataset.f; store.set("fuel", fuel); paintSeg(); if (center && !busy) load(center);
+});
+addEventListener("resize", paintSeg);
+
+$("radius").oninput = e => $("radVal").textContent = e.target.value + " km";
+$("radius").onchange = () => { store.set("radius", $("radius").value); if (center && !busy) load(center); };
+
+/* ---------- mreža i API ---------- */
+function haversine(a, b){
+  const R = 6371, r = x => x * Math.PI / 180, dLat = r(b.lat - a.lat), dLon = r(b.lon - a.lon);
+  const h = Math.sin(dLat/2)**2 + Math.cos(r(a.lat))*Math.cos(r(b.lat))*Math.sin(dLon/2)**2;
+  return 2 * R * Math.asin(Math.sqrt(h));
+}
+function gridPoints(c, R){
+  const pts = [c], rings = R > 5 ? [[R*.45, 6], [R*.85, 10]] : [[R*.6, 6]];
+  rings.forEach(([r, n], i) => { for (let k = 0; k < n; k++){ const a = 2*Math.PI*k/n + i*.3;
+    pts.push({lat: c.lat + r*Math.cos(a)/111.32, lon: c.lon + r*Math.sin(a)/(111.32*Math.cos(c.lat*Math.PI/180))}); } });
+  return pts;
+}
+const ROUTES = [u => u,
+  u => "https://corsproxy.io/?url=" + encodeURIComponent(u),
+  u => "https://api.allorigins.win/raw?url=" + encodeURIComponent(u),
+  u => "https://api.codetabs.com/v1/proxy?quest=" + encodeURIComponent(u)];
+let routeIdx = null;
+async function tryRoute(i, url){
+  const r = await fetch(ROUTES[i](url), {cache: "no-store"});
+  if (!r.ok) throw new Error("HTTP " + r.status);
+  const j = await r.json(); if (!Array.isArray(j)) throw new Error("neočekivan odgovor"); return j;
+}
+async function fetchJson(url){
+  if (routeIdx !== null) return tryRoute(routeIdx, url);
+  let last = "";
+  for (let i = 0; i < ROUTES.length; i++){
+    try { const j = await tryRoute(i, url); routeIdx = i; return j; }
+    catch (e) { last = (i ? "proxy " + i : "direktno") + ": " + e.message; }
+  }
+  throw new Error("nijedan put ne radi (" + last + ")");
+}
+
+/* ---------- učitavanje ---------- */
+function skeleton(){
+  $("results").hidden = false; $("overview").hidden = true;
+  $("list").innerHTML = Array.from({length: 4}, (_, i) => `<div class="sk" style="animation-delay:${i*.1}s"></div>`).join("");
+}
+
+async function load(c){
+  center = c; setBusy(true);
+  const R = +$("radius").value, pts = gridPoints(c, R);
+  const url = p => `${API}?latitude=${p.lat.toFixed(5)}&longitude=${p.lon.toFixed(5)}&fuelType=${fuel}&includeClosed=true`;
+  skeleton(); setStatus("Učitavam cene…", "load"); progress(0);
+  try {
+    let done = 0; const tick = () => progress(++done / pts.length);
+    const res = [await fetchJson(url(pts[0]))]; tick();
+    for (let i = 1; i < pts.length; i += 4){
+      const part = await Promise.allSettled(pts.slice(i, i + 4).map(p => fetchJson(url(p)).finally(tick)));
+      part.forEach(r => r.status === "fulfilled" && res.push(r.value));
+    }
+    const map = new Map();
+    res.flat().forEach(s => {
+      const loc = s.location || {}, pos = {lat: loc.latitude, lon: loc.longitude}, dist = haversine(c, pos);
+      if (!(dist <= R)) return;
+      const po = (s.prices || []).find(p => p.fuelType === fuel) || (s.prices || [])[0], price = po ? po.amount : null;
+      const prev = map.get(s.id);
+      if (!prev || (prev.price == null && price != null)) map.set(s.id, {
+        id: s.id, name: s.name || "Pumpa", pos, dist, price, open: !!s.open,
+        addr: [loc.address, [loc.postalCode, loc.city].filter(Boolean).join(" ")].filter(Boolean).join(", ")
+      });
+    });
+    data = [...map.values()];
+    data.filter(d => d.price != null).sort((a, b) => a.price - b.price).forEach((d, i) => d.rank = i + 1);
+    progress(null); render(true);
+    const n = data.filter(d => d.price != null).length;
+    setStatus(data.length ? `${data.length} pumpi u krugu od ${R} km · ${n} sa cenom · ${new Date().toLocaleTimeString("de-AT",{hour:"2-digit",minute:"2-digit"})}` : "");
+  } catch (e) {
+    progress(null); $("results").hidden = true;
+    setStatus("Greška: " + e.message + ". API radi samo za Austriju.", "err");
+  } finally { setBusy(false); }
+}
+
+/* ---------- prikaz ---------- */
+function render(withOverview){
+  if (withOverview && window.paintMarkers) setTimeout(paintMarkers, 0);
+  const priced = data.filter(d => d.price != null), prices = priced.map(d => d.price);
+  const min = Math.min(...prices), max = Math.max(...prices), span = (max - min) || 1;
+
+  if (withOverview && priced.length){
+    $("overview").hidden = false;
+    const avg = prices.reduce((a, b) => a + b, 0) / prices.length;
+    countUp($("sMin"), min, eur); countUp($("sAvg"), avg, eur); countUp($("sMax"), max, eur);
+    const best = priced.find(d => d.price === min);
+    $("save").innerHTML = `Na punjenju od 50 l uštediš do <b>${(span === 1 && max === min ? 0 : (max - min) * 50).toFixed(2).replace(".", ",")} €</b> ako sipaš na <b>${esc(best.name)}</b> (${best.dist.toFixed(1).replace(".", ",")} km).`;
+    const B = 10, bins = Array(B).fill(0);
+    prices.forEach(p => bins[Math.min(B - 1, Math.floor((p - min) / span * B))]++);
+    const top = Math.max(...bins);
+    $("hist").classList.remove("go");
+    $("hist").innerHTML = bins.map((v, i) => `<div style="height:${Math.max(4, v / top * 100)}%;background:${v ? colorFor(i / (B - 1)) : "var(--chip)"};transition-delay:${i * 40}ms"></div>`).join("");
+    $("hMin").textContent = eur(min); $("hMax").textContent = eur(max);
+    requestAnimationFrame(() => requestAnimationFrame(() => $("hist").classList.add("go")));
+  } else if (withOverview) $("overview").hidden = true;
+
+  let rows = data.filter(d => !openOnly || d.open);
+  rows.sort(sortKey === "dist" ? (a, b) => a.dist - b.dist : (a, b) => (a.price ?? 1e9) - (b.price ?? 1e9) || a.dist - b.dist);
+  if (!rows.length){ $("list").innerHTML = `<div class="empty">😕 Nema pumpi za prikaz.<br>Probaj veći radijus ili drugo mesto.</div>`; return; }
+
+  $("list").innerHTML = rows.map((d, i) => {
+    const f = d.price != null ? (d.price - min) / span : null, isBest = d.price != null && d.price === min;
+    return `<article class="st${isBest ? " best" : ""}" style="animation-delay:${Math.min(i, 12) * 45}ms">
+      <div class="top">
+        <div class="rank">${d.rank ?? "–"}</div>
+        <div class="info">
+          <div class="name">${esc(d.name)}</div>
+          <div class="addr">${esc(d.addr)}</div>
+          <div class="meta"><span class="tag ${d.open ? "open" : "closed"}">${d.open ? "● Otvoreno" : "● Zatvoreno"}</span>
+            <span class="tag">📏 ${d.dist.toFixed(1).replace(".", ",")} km</span></div>
+        </div>
+        <div class="price">${d.price != null
+          ? `<b style="color:${colorFor(f)}">${d.price.toFixed(3).replace(".", ",")}</b><small>€/l${!isBest ? " · +" + ((d.price - min) * 100).toFixed(1).replace(".", ",") + " ct" : ""}</small>`
+          : `<span class="na">bez cene</span>`}</div>
+      </div>
+      ${d.price != null ? `<div class="meter"><i data-w="${Math.max(6, 100 - f * 85)}" style="background:${colorFor(f)}"></i></div>` : ""}
+      <div class="foot"><span>${d.price != null ? "50 l ≈ " + (d.price * 50).toFixed(2).replace(".", ",") + " €" : ""}</span>
+        <button class="nav" data-id="${esc(d.id)}">🗺️ Ruta</button></div>
+    </article>`;
+  }).join("");
+  requestAnimationFrame(() => requestAnimationFrame(() =>
+    document.querySelectorAll(".meter i").forEach(m => m.style.width = m.dataset.w + "%")));
+}
+
+document.querySelectorAll(".chip[data-s]").forEach(c => c.onclick = () => {
+  sortKey = c.dataset.s; document.querySelectorAll(".chip[data-s]").forEach(x => x.classList.toggle("on", x === c)); render(false);
+});
+$("openOnly").onclick = e => { openOnly = !openOnly; e.currentTarget.classList.toggle("on", openOnly); render(false); };
+
+/* ---------- pretraga ---------- */
+async function searchCity(){
+  const q = $("city").value.trim(); if (!q || busy) return;
+  $("city").blur(); store.set("city", q); setBusy(true); setStatus("Tražim „" + q + "“…", "load");
+  try {
+    const r = await fetch("https://nominatim.openstreetmap.org/search?format=json&limit=1&countrycodes=at&q=" + encodeURIComponent(q));
+    if (!r.ok) throw new Error("HTTP " + r.status);
+    const j = await r.json(); setBusy(false);
+    if (!j.length) return setStatus("Nisam pronašao „" + q + "“ u Austriji.", "err");
+    origin = {label: q, gps: false};
+    load({lat: +j[0].lat, lon: +j[0].lon});
+  } catch (e) { setBusy(false); setStatus("Pretraga ne radi (" + e.message + ").", "err"); }
+}
+$("cityBtn").onclick = searchCity;
+$("city").addEventListener("keydown", e => { if (e.key === "Enter") searchCity(); });
+$("geoBtn").onclick = () => {
+  setStatus("Tražim tvoju lokaciju…", "load");
+  getLocation(
+    p => { $("city").value = ""; origin = {label: "Tvoja lokacija", gps: true}; load({lat: p.coords.latitude, lon: p.coords.longitude}); },
+    () => setStatus("Lokacija nije dostupna — uključi lokaciju u Windowsu ili upiši grad.", "err"));
+};
+
+$("list").addEventListener("click", e => {
+  const b = e.target.closest(".nav"); if (!b) return;
+  const d = data.find(x => String(x.id) === b.dataset.id); if (d && center) RV.open(d);
+});
+
+/* ---------- start ---------- */
+const savedR = store.get("radius"); if (savedR){ $("radius").value = savedR; $("radVal").textContent = savedR + " km"; }
+paintSeg();
+const savedCity = store.get("city"); if (savedCity){ $("city").value = savedCity; searchCity(); }
+</script>
+
+<script>
+/* ================= PRIKAZ RUTE (animirani grad) ================= */
+const RV = (() => {
+  const rv = $("rv"), cv = $("rvCanvas"), ctx = cv.getContext("2d"), sheet = $("rvSheet");
+  const NOW = new Date(), HR = NOW.getHours();
+  const NIGHT = HR >= 17 || HR < 7, WINTER = [11, 0, 1].includes(NOW.getMonth());
+  const RM = matchMedia("(prefers-reduced-motion:reduce)").matches;
+  const P = NIGHT ? {
+    grass: WINTER ? "#253140" : "#1c3325", dot: WINTER ? "#2e3b4b" : "#23402e", flower: null,
+    casing: "#394152", road: "#1f232c", route: "#4f8cff", water: WINTER ? "#3a5670" : "#15304a", waterHi: "#2b5a85",
+    trunk: "#3b2a20", leaf: ["#1f5a34", "#256b3c", "#1b4d2d"], pine: ["#17452a", "#1e5734"],
+    walls: [["#5b4a6b", "#3d3249"], ["#4a5a72", "#323d4f"], ["#6b5446", "#4a3a30"], ["#4d6157", "#35443c"], ["#6a6a7a", "#474756"]],
+    win: "#ffd76a", winOff: "rgba(0,0,0,.3)", snow: "#c4d2e3", shadow: "rgba(0,0,0,.35)", cloud: "rgba(200,210,240,.13)"
+  } : {
+    grass: WINTER ? "#e4eee8" : "#9ad46f", dot: WINTER ? "#d2e0d9" : "#88c75f", flower: WINTER ? null : ["#fff", "#ffd54f", "#f48fb1"],
+    casing: "#f4f0e6", road: "#5a606e", route: "#2f7bff", water: WINTER ? "#cfe7f5" : "#6cc3f0", waterHi: WINTER ? "#eef8ff" : "#a8ddf7",
+    trunk: "#8a5a3b", leaf: ["#4caf50", "#66bb4a", "#3d9b48"], pine: ["#2e7d4f", "#3a9160"],
+    walls: [["#f6b98d", "#d9875b"], ["#a9cdf0", "#6e9fd0"], ["#f7d77a", "#e0a948"], ["#e9a8c8", "#c97aa3"], ["#c9e4b4", "#93c27a"], ["#f2f2f2", "#bdbdbd"]],
+    win: "#d8ecff", winOff: "#d8ecff", snow: "#ffffff", shadow: "rgba(20,50,20,.18)", cloud: "rgba(255,255,255,.82)"
+  };
+
+  let W = 0, H = 0, DPR = 1, raf = 0, T = 0, last = 0, reveal = 0;
+  let raw = null, R = null, cam = {s: 1, x: 0, y: 0}, camTo = null, follow = false;
+  let active = -1, pulse = null, live = null, watchId = null, vignette = null;
+  let clouds = [], flakes = [], WX = null, glowS = 0, flash = 0;
+
+  /* ---- vreme (Open-Meteo) ---- */
+  const wcode = c => c === 0 ? ["clear", "☀️", "Vedro"] : c <= 2 ? ["cloud", "⛅", "Delimično oblačno"] : c === 3 ? ["cloud", "☁️", "Oblačno"]
+    : c <= 48 ? ["fog", "🌫️", "Magla"] : c <= 57 ? ["rain", "🌦️", "Rosulja"] : c <= 67 ? ["rain", "🌧️", "Kiša"] : c <= 77 ? ["snow", "🌨️", "Sneg"]
+    : c <= 82 ? ["rain", "🌧️", "Pljuskovi"] : c <= 86 ? ["snow", "🌨️", "Sneg"] : ["storm", "⛈️", "Grmljavina"];
+  const precipKind = () => WX ? (["rain", "snow", "storm"].includes(WX.kind) ? WX.kind : null) : (WINTER ? "snow" : null);
+  const nClouds = () => WX ? Math.max(1, Math.round(WX.cloud / 100 * 7)) : (NIGHT ? 3 : 4);
+  const windK = () => WX ? Math.min(3, .5 + WX.wind / 15) : 1;
+  const overcast = () => WX ? (["rain", "storm"].includes(WX.kind) ? .35 : WX.kind === "fog" ? .2 : WX.cloud / 100 * .16) : 0;
+  function mkParticles(){
+    const k = precipKind(), n = k === "snow" ? 70 : k ? 150 : 0;
+    flakes = Array.from({length: n}, () => ({x: Math.random() * W, y: Math.random() * H, r: .8 + Math.random() * 1.8,
+      v: k === "snow" ? 18 + Math.random() * 30 : 520 + Math.random() * 320, p: Math.random() * 9}));
+  }
+  async function loadWeather(c){
+    try {
+      const j = await getJson(`https://api.open-meteo.com/v1/forecast?latitude=${c.lat.toFixed(3)}&longitude=${c.lon.toFixed(3)}&current=temperature_2m,weather_code,cloud_cover,wind_speed_10m&wind_speed_unit=kmh`);
+      const cu = j.current; if (!cu) return;
+      const w = wcode(cu.weather_code);
+      WX = {kind: w[0], temp: cu.temperature_2m, cloud: cu.cloud_cover, wind: cu.wind_speed_10m};
+      const chip = $("wxChip"); chip.hidden = false;
+      chip.textContent = `${w[1]} ${w[2]} · ${Math.round(cu.temperature_2m)}°C · vetar ${Math.round(cu.wind_speed_10m)} km/h`;
+      mkParticles();
+    } catch (e) { /* bez vremena: ostaje sezonski izgled */ }
+  }
+
+  /* ---- boja tla: jedna stalna nijansa prema vremenu ---- */
+  function groundTint(){
+    const k = WX ? WX.kind : "";
+    if (NIGHT) return k === "storm" || k === "rain" ? "rgba(30,45,90,.22)" : k === "fog" ? "rgba(120,130,150,.18)" : "";
+    return k === "rain" ? "rgba(70,95,140,.2)" : k === "storm" ? "rgba(50,55,95,.28)" : k === "snow" ? "rgba(255,255,255,.28)"
+      : k === "fog" ? "rgba(205,210,215,.35)" : k === "cloud" ? "rgba(120,135,150,.1)" : k === "clear" ? "rgba(255,225,140,.1)" : "";
+  }
+  function glowFill(x, y, w, h){ const t = groundTint(); if (t){ ctx.fillStyle = t; ctx.fillRect(x, y, w, h); } }
+
+  /* ---- pomoćne ---- */
+  const rng = a => () => { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
+  const hash = n => { const x = Math.sin(n * 127.1) * 43758.5453; return x - Math.floor(x); };
+  function fillet(P, D){
+    if (P.length < 3) return P;
+    const out = [P[0]];
+    for (let i = 1; i < P.length - 1; i++){
+      const a = P[i - 1], b = P[i], c = P[i + 1];
+      const l1 = Math.hypot(a.x - b.x, a.y - b.y), l2 = Math.hypot(c.x - b.x, c.y - b.y);
+      if (!l1 || !l2){ out.push(b); continue; }
+      const cos = ((a.x - b.x) * (c.x - b.x) + (a.y - b.y) * (c.y - b.y)) / (l1 * l2);
+      if (cos < -.985){ out.push(b); continue; }          // skoro prava linija
+      const d = Math.min(D, l1 * .45, l2 * .45);
+      const p1 = {x: b.x + (a.x - b.x) / l1 * d, y: b.y + (a.y - b.y) / l1 * d};
+      const p2 = {x: b.x + (c.x - b.x) / l2 * d, y: b.y + (c.y - b.y) / l2 * d};
+      for (let k = 0; k <= 8; k++){ const t = k / 8, u = 1 - t;
+        out.push({x: u * u * p1.x + 2 * u * t * b.x + t * t * p2.x, y: u * u * p1.y + 2 * u * t * b.y + t * t * p2.y}); }
+    }
+    out.push(P[P.length - 1]); return out;
+  }
+  function segDist(x, y, a, b){
+    const dx = b.x - a.x, dy = b.y - a.y, l = dx * dx + dy * dy;
+    let t = l ? ((x - a.x) * dx + (y - a.y) * dy) / l : 0; t = Math.max(0, Math.min(1, t));
+    return Math.hypot(x - a.x - t * dx, y - a.y - t * dy);
+  }
+  const ell = (x, y, rx, ry) => { ctx.beginPath(); ctx.ellipse(x, y, rx, ry, 0, 0, 7); ctx.fill(); };
+  const circ = (x, y, r) => { ctx.beginPath(); ctx.arc(x, y, r, 0, 7); ctx.fill(); };
+  function rrect(x, y, w, h, r){ ctx.beginPath(); ctx.roundRect ? ctx.roundRect(x, y, w, h, r) : ctx.rect(x, y, w, h); }
+  const fmtDist = m => m < 1000 ? Math.round(m / 10) * 10 + " m" : (m / 1000).toFixed(1).replace(".", ",") + " km";
+  const fmtDur = s => { const m = Math.max(1, Math.round(s / 60)); return m < 60 ? m + " min" : Math.floor(m / 60) + " h " + (m % 60) + " min"; };
+
+  /* ---- uputstva na srpskom ---- */
+  const DIR = {left: "levo", right: "desno", "slight left": "blago levo", "slight right": "blago desno", "sharp left": "oštro levo", "sharp right": "oštro desno", straight: "pravo", uturn: "polukružno"};
+  const ICO = {left: "⬅️", right: "➡️", "slight left": "↖️", "slight right": "↗️", "sharp left": "↙️", "sharp right": "↘️", straight: "⬆️", uturn: "↩️"};
+  function stepInfo(s, pumpName){
+    const m = s.maneuver || {}, d = DIR[m.modifier] || "", ic = ICO[m.modifier] || "⬆️";
+    switch (m.type){
+      case "depart": return ["🚗", "Krenite" + (s.name ? " ulicom " + s.name : "")];
+      case "arrive": return [(raw && raw.pump.icon) || "⛽", "Stigli ste: " + pumpName];
+      case "turn": return [ic, "Skrenite " + d];
+      case "end of road": return [ic, "Na kraju puta " + d];
+      case "fork": return [ic, "Na račvanju držite " + d];
+      case "merge": return [ic, "Uključite se " + d];
+      case "on ramp": return [ic, "Ulaz na brzi put " + d];
+      case "off ramp": return [ic, "Izlaz " + d];
+      case "roundabout": case "rotary": case "roundabout turn":
+        return ["🔄", "Kružni tok" + (m.exit ? ` — ${m.exit}. izlaz` : "")];
+      case "exit roundabout": case "exit rotary": return ["🔄", "Izađite iz kružnog toka"];
+      default: return [ic, "Nastavite " + (d || "pravo")];
+    }
+  }
+
+  /* ---- izgradnja scene ---- */
+  function build(){
+    const g = raw.route.geometry.coordinates;
+    const lat0 = g.reduce((a, c) => a + c[1], 0) / g.length, kx = Math.cos(lat0 * Math.PI / 180) * 111320, ky = 110540;
+    let x0 = 1e18, x1 = -1e18, y0 = 1e18, y1 = -1e18;
+    g.forEach(c => { const X = c[0] * kx, Y = -c[1] * ky; x0 = Math.min(x0, X); x1 = Math.max(x1, X); y0 = Math.min(y0, Y); y1 = Math.max(y1, Y); });
+    const top = 160, bot = 185, sl = 40, sr = 78;
+    const bw = Math.max(250, x1 - x0), bh = Math.max(250, y1 - y0);
+    const k = Math.min((W - sl - sr) / bw, (H - top - bot) / bh);
+    const cx = (x0 + x1) / 2, cy = (y0 + y1) / 2, ox = sl + (W - sl - sr) / 2, oy = top + (H - top - bot) / 2;
+    const proj = (lon, lat) => ({x: (lon * kx - cx) * k + ox, y: (-lat * ky - cy) * k + oy});
+
+    let pts = [];
+    g.forEach(c => { const p = proj(c[0], c[1]), q = pts[pts.length - 1]; if (!q || Math.hypot(p.x - q.x, p.y - q.y) > 2.5) pts.push(p); });
+    const endP = proj(g[g.length - 1][0], g[g.length - 1][1]);
+    if (pts.length < 2 || Math.hypot(endP.x - pts[pts.length - 1].x, endP.y - pts[pts.length - 1].y) > .5) pts.push(endP);
+    pts = fillet(pts, 9);
+    const cum = [0]; for (let i = 1; i < pts.length; i++) cum.push(cum[i - 1] + Math.hypot(pts[i].x - pts[i - 1].x, pts[i].y - pts[i - 1].y));
+    const L = cum[cum.length - 1] || 1;
+    const path = new Path2D(); pts.forEach((p, i) => i ? path.lineTo(p.x, p.y) : path.moveTo(p.x, p.y));
+
+    const dist = (x, y) => { let m = 1e9; for (let i = 1; i < pts.length; i++){ const v = segDist(x, y, pts[i - 1], pts[i]); if (v < m) m = v; } return m; };
+    const rnd = rng((raw.pump.id | 0) + 99);
+
+    const ponds = [];
+    for (let i = 0; i < 40 && ponds.length < 2; i++){
+      const x = rnd() * W, y = top + rnd() * (H - top - bot), r = 22 + rnd() * 20;
+      if (dist(x, y) > r + 30 && ponds.every(p => Math.hypot(p.x - x, p.y - y) > p.r + r + 30)){
+        const pp = []; for (let a = 0; a < 10; a++) pp.push(r * (.8 + rnd() * .35));
+        ponds.push({x, y, r, pp, seed: rnd() * 10});
+      }
+    }
+
+    const objs = [], C = 27;
+    for (let gx = -W * .8; gx < W * 1.8; gx += C) for (let gy = -H * .8; gy < H * 1.8; gy += C){
+      const x = gx + rnd() * C * .8, y = gy + rnd() * C * .8, v = rnd(), seed = rnd() * 100;
+      const d = dist(x, y);
+      if (d < 16 || ponds.some(p => Math.hypot(x - p.x, y - p.y) < p.r + 10)) continue;
+      const park = Math.sin(x * .011 + 3.1) * Math.cos(y * .014 + 1.7) > .38;
+      if (!park && (d < 80 ? v < .62 : v < .13)){
+        const near = d < 80, w = 13 + rnd() * 11, dp = 7 + rnd() * 5, h = 8 + rnd() * (near ? 22 : 9);
+        if (dist(x, y - h - dp) < 13 || dist(x - w / 2, y - h / 2) < 13 || dist(x + w / 2, y - h / 2) < 13) continue;
+        objs.push({k: "b", x, y, w, dp, h, c: (rnd() * P.walls.length) | 0, roof: rnd() < .45 ? "g" : "f", seed});
+      } else if (v < (park ? .92 : .52)){
+        if (dist(x, y - 14) < 12) continue;
+        objs.push({k: rnd() < (WINTER ? .45 : .3) ? "p" : "t", x, y, seed, s: .8 + rnd() * .5, c: (rnd() * 3) | 0});
+      } else if (v < .62) objs.push({k: "u", x, y, seed, s: .7 + rnd() * .5, c: (rnd() * 3) | 0});
+    }
+    objs.sort((a, b) => a.y - b.y);
+
+    const dots = [];
+    for (let i = 0; i < 1800; i++){
+      const x = -W * .8 + rnd() * W * 2.6, y = -H * .8 + rnd() * H * 2.6;
+      dots.push({x, y, f: P.flower && rnd() < .12 ? P.flower[(rnd() * 3) | 0] : null});
+    }
+
+    const lights = [];
+    for (let s = 20, side = 1; s < L - 10; s += 36, side = -side){
+      const a = at(s, pts, cum), nx = -Math.sin(a.a), ny = Math.cos(a.a);
+      lights.push({x: a.x + nx * 11 * side, y: a.y + ny * 11 * side});
+    }
+
+    const steps = (raw.route.legs || []).flatMap(l => l.steps || [])
+      .filter(s => s.maneuver && s.maneuver.type !== "notification")
+      .map(s => ({s, p: proj(s.maneuver.location[0], s.maneuver.location[1])}));
+
+    // ista ruta u metrima (za navigacioni 3D prikaz)
+    const toM = (lon, lat) => ({x: lon * kx - cx, y: -lat * ky - cy});
+    let M = [];
+    g.forEach(c => { const p = toM(c[0], c[1]), q = M[M.length - 1]; if (!q || Math.hypot(p.x - q.x, p.y - q.y) > .5) M.push(p); });
+    if (M.length < 2) M.push({x: M[0].x + 1, y: M[0].y});
+    M = fillet(M, 26);
+    const cumM = [0]; for (let i = 1; i < M.length; i++) cumM.push(cumM[i - 1] + Math.hypot(M[i].x - M[i - 1].x, M[i].y - M[i - 1].y));
+    const LM = cumM[cumM.length - 1] || 1;
+    const NC = 60, ng = new Map();
+    for (let i = 1; i < M.length; i++){
+      const a = M[i - 1], b = M[i], n = Math.max(1, Math.ceil(Math.hypot(b.x - a.x, b.y - a.y) / 30));
+      for (let k = 0; k <= n; k++){ const key = Math.floor((a.x + (b.x - a.x) * k / n) / NC) + "," + Math.floor((a.y + (b.y - a.y) * k / n) / NC);
+        let arr = ng.get(key); if (!arr) ng.set(key, arr = []); if (arr[arr.length - 1] !== i) arr.push(i); }
+    }
+    const projSeg = (p, i) => { const a = M[i - 1], b = M[i], dx = b.x - a.x, dy = b.y - a.y, l = dx * dx + dy * dy;
+      let t = l ? ((p.x - a.x) * dx + (p.y - a.y) * dy) / l : 0; t = Math.max(0, Math.min(1, t));
+      const x = a.x + t * dx, y = a.y + t * dy; return {d: Math.hypot(p.x - x, p.y - y), s: cumM[i - 1] + t * Math.sqrt(l), x, y}; };
+    const nearestS = p => {
+      let best = null; const gx = Math.floor(p.x / NC), gy = Math.floor(p.y / NC);
+      for (let ix = -1; ix <= 1; ix++) for (let iy = -1; iy <= 1; iy++){ const arr = ng.get((gx + ix) + "," + (gy + iy)); if (arr) for (const i of arr){ const r = projSeg(p, i); if (!best || r.d < best.d) best = r; } }
+      if (best && best.d <= NC) return best;
+      for (let i = 1; i < M.length; i++){ const r = projSeg(p, i); if (!best || r.d < best.d) best = r; }
+      return best; };
+    steps.forEach(st => { st.sM = nearestS(toM(st.s.maneuver.location[0], st.s.maneuver.location[1])).s; });
+    if (steps.length){ steps[0].sM = 0; steps[steps.length - 1].sM = Math.max(steps[steps.length - 1].sM, LM - 1); }
+
+    const SL = 28, stubs = [];
+    (raw.route.legs || []).forEach(l => (l.steps || []).forEach(st => (st.intersections || []).forEach(it => {
+      const bs = it.bearings || []; if (bs.length < 3) return;
+      const sp = nearestS(toM(it.location[0], it.location[1])); if (sp.d > 25) return;
+      bs.forEach((deg, i) => {
+        if (i === it.in || i === it.out) return;
+        const r = deg * Math.PI / 180, dx = Math.sin(r), dy = -Math.cos(r);
+        if (stubs.some(q => Math.hypot(q.a.x - sp.x, q.a.y - sp.y) < 7 && Math.abs(q.dx * dx + q.dy * dy) > .97)) return;
+        stubs.push({a: {x: sp.x, y: sp.y}, b: {x: sp.x + dx * SL, y: sp.y + dy * SL}, dx, dy, round: /roundabout|rotary/.test((st.maneuver || {}).type || "")});
+      });
+    })));
+    R = {stubs, pts, cum, L, path, objs, ponds, dots, lights, steps, proj, start: pts[0], end: pts[pts.length - 1], M, cumM, LM, toM, nearestS, nav: null};
+  }
+
+  function at(s, pts = R.pts, cum = R.cum){
+    s = Math.max(0, Math.min(cum[cum.length - 1], s));
+    let lo = 0, hi = cum.length - 1;
+    while (hi - lo > 1){ const m = (lo + hi) >> 1; cum[m] < s ? lo = m : hi = m; }
+    const a = pts[lo], b = pts[hi], seg = (cum[hi] - cum[lo]) || 1, t = (s - cum[lo]) / seg;
+    return {x: a.x + (b.x - a.x) * t, y: a.y + (b.y - a.y) * t, a: Math.atan2(b.y - a.y, b.x - a.x)};
+  }
+
+  /* ---- crtanje objekata ---- */
+  function drawBuilding(o){
+    const [wall, roof] = P.walls[o.c], x = o.x - o.w / 2, y = o.y;
+    ctx.fillStyle = P.shadow; ctx.fillRect(x + 4, y - o.dp + 2, o.w + o.h * .3, o.dp);
+    ctx.fillStyle = wall; ctx.fillRect(x, y - o.h, o.w, o.h);
+    const cols = Math.max(1, Math.floor((o.w - 3) / 5)), rows = Math.max(1, Math.floor((o.h - 5) / 6));
+    for (let r = 0; r < rows; r++) for (let c = 0; c < cols; c++){
+      const n = o.seed + r * 7.3 + c * 3.1;
+      let lit = !NIGHT || hash(n) > .42;
+      if (NIGHT && lit && hash(n + 1) > .97) lit = Math.sin(T * 2 + n) > -.6;
+      ctx.fillStyle = NIGHT ? (lit ? P.win : P.winOff) : P.win;
+      ctx.globalAlpha = NIGHT ? 1 : .75;
+      ctx.fillRect(x + 2.5 + c * 5, y - o.h + 3 + r * 6, 2.6, 3.2);
+    }
+    ctx.globalAlpha = 1;
+    ctx.fillStyle = "rgba(0,0,0,.25)"; ctx.fillRect(x + o.w / 2 - 1.5, y - 4, 3, 4);
+    if (o.roof === "f"){
+      ctx.fillStyle = roof; ctx.fillRect(x, y - o.h - o.dp, o.w, o.dp);
+      if (WINTER){ ctx.fillStyle = P.snow; ctx.fillRect(x + 1, y - o.h - o.dp + 1, o.w - 2, o.dp - 2); }
+    } else {
+      ctx.fillStyle = WINTER ? P.snow : roof;
+      ctx.beginPath(); ctx.moveTo(x - 1.5, y - o.h); ctx.lineTo(x + o.w + 1.5, y - o.h);
+      ctx.lineTo(x + o.w - 3, y - o.h - o.dp); ctx.lineTo(x + 3, y - o.h - o.dp); ctx.fill();
+      ctx.fillStyle = "rgba(0,0,0,.12)"; ctx.fillRect(x + 3, y - o.h - o.dp, o.w - 6, 1.5);
+    }
+  }
+  function drawTree(o){
+    const s = o.s, sw = RM ? 0 : Math.sin(T * 1.6 + o.seed) * 1.4 * s * windK();
+    ctx.fillStyle = P.shadow; ell(o.x + 3 * s, o.y, 7 * s, 2.8 * s);
+    ctx.fillStyle = P.trunk; ctx.fillRect(o.x - 1.2 * s, o.y - 7 * s, 2.4 * s, 7 * s);
+    if (o.k === "p"){
+      for (let i = 0; i < 3; i++){
+        const bx = o.x + sw * (i + 1) / 3, by = o.y - 5 * s - i * 5 * s, w = (10 - i * 2.6) * s;
+        ctx.fillStyle = P.pine[i % 2]; ctx.beginPath(); ctx.moveTo(bx - w, by); ctx.lineTo(bx + w, by); ctx.lineTo(bx, by - 9 * s); ctx.fill();
+        if (WINTER){ ctx.fillStyle = P.snow; ctx.beginPath(); ctx.moveTo(bx - w * .35, by - 5.8 * s); ctx.lineTo(bx + w * .35, by - 5.8 * s); ctx.lineTo(bx, by - 9 * s); ctx.fill(); }
+      }
+    } else {
+      const cx = o.x + sw, cy = o.y - 12 * s;
+      ctx.fillStyle = P.leaf[o.c]; circ(cx, cy, 7 * s); circ(cx - 4 * s, cy + 2 * s, 4.5 * s); circ(cx + 4 * s, cy + 2 * s, 4.5 * s);
+      ctx.fillStyle = "rgba(255,255,255,.16)"; circ(cx - 2 * s, cy - 2.5 * s, 3.2 * s);
+      if (WINTER){ ctx.fillStyle = P.snow; ell(cx, cy - 5.2 * s, 5 * s, 2.3 * s); }
+    }
+  }
+  function drawBush(o){
+    const s = o.s; ctx.fillStyle = P.leaf[o.c];
+    circ(o.x - 2.5 * s, o.y - 2.5 * s, 3.2 * s); circ(o.x + 2.5 * s, o.y - 2.5 * s, 3.2 * s); circ(o.x, o.y - 4.5 * s, 3.4 * s);
+    if (WINTER){ ctx.fillStyle = P.snow; ell(o.x, o.y - 7 * s, 3 * s, 1.4 * s); }
+  }
+  function drawPond(p){
+    ctx.fillStyle = P.water; ctx.beginPath();
+    p.pp.forEach((r, i) => { const a = i / p.pp.length * Math.PI * 2, x = p.x + Math.cos(a) * r, y = p.y + Math.sin(a) * r * .7; i ? ctx.lineTo(x, y) : ctx.moveTo(x, y); });
+    ctx.closePath(); ctx.fill();
+    ctx.strokeStyle = P.waterHi; ctx.lineWidth = 1.4; ctx.lineCap = "round";
+    for (let i = 0; i < 3; i++){
+      const yy = p.y - p.r * .3 + i * p.r * .28, ph = RM ? 0 : (T * 8 + i * 9 + p.seed) % 20;
+      ctx.beginPath(); ctx.moveTo(p.x - p.r * .45 + ph * .3, yy); ctx.lineTo(p.x - p.r * .15 + ph * .3, yy); ctx.stroke();
+    }
+  }
+  function drawCar(){
+    const speed = Math.max(45, Math.min(170, R.L / 7)), cyc = R.L / speed + 1.6;
+    const tt = RM ? 0 : (T - 1.6) % cyc, s = Math.min(R.L, Math.max(0, tt) * speed), c = at(s);
+    glowS = s * (R.LM / R.L);
+    ctx.save(); ctx.translate(c.x, c.y); ctx.rotate(c.a);
+    if (NIGHT){
+      const g = ctx.createRadialGradient(6, 0, 1, 18, 0, 22); g.addColorStop(0, "rgba(255,240,170,.55)"); g.addColorStop(1, "rgba(255,240,170,0)");
+      ctx.fillStyle = g; ctx.beginPath(); ctx.moveTo(6, -2); ctx.lineTo(34, -12); ctx.lineTo(34, 12); ctx.lineTo(6, 2); ctx.fill();
+    }
+    ctx.fillStyle = "rgba(0,0,0,.3)"; rrect(-6, -3, 13, 8, 2.5); ctx.fill();
+    ctx.fillStyle = "#ff4757"; rrect(-7, -4, 14, 8, 2.5); ctx.fill();
+    ctx.fillStyle = "#c9e6ff"; ctx.fillRect(1.5, -3, 2.8, 6); ctx.fillRect(-5, -3, 1.8, 6);
+    ctx.fillStyle = "#e8394a"; ctx.fillRect(-2.6, -3, 3.6, 6);
+    ctx.fillStyle = NIGHT ? "#fff6c2" : "#fff"; ctx.fillRect(6, -3.4, 1.2, 1.6); ctx.fillRect(6, 1.8, 1.2, 1.6);
+    ctx.restore();
+    return c;
+  }
+
+  /* ---- ekranski sloj ---- */
+  const S = p => ({x: p.x * cam.s + cam.x, y: p.y * cam.s + cam.y});
+  function drawPins(){
+    const a = S(R.start), b = S(R.end);
+    const ph = RM ? .5 : (T % 1.8) / 1.8;
+    ctx.strokeStyle = `rgba(47,123,255,${1 - ph})`; ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(a.x, a.y, 9 + ph * 22, 0, 7); ctx.stroke();
+    ctx.fillStyle = "#fff"; circ(a.x, a.y, 10); ctx.fillStyle = "#2f7bff"; circ(a.x, a.y, 7);
+    label(a.x, a.y - 22, origin.gps ? "Ti" : "Start", "#2f7bff");
+
+    const bo = RM ? 0 : -Math.abs(Math.sin(T * 2.6)) * 6;
+    ctx.fillStyle = "rgba(0,0,0,.25)"; ell(b.x, b.y, 8 + bo * .4, 3 + bo * .15);
+    ctx.save(); ctx.shadowColor = "rgba(0,0,0,.35)"; ctx.shadowBlur = 10; ctx.shadowOffsetY = 3;
+    ctx.fillStyle = "#fff"; ctx.beginPath(); ctx.arc(b.x, b.y - 28 + bo, 17, 0, 7); ctx.fill();
+    ctx.beginPath(); ctx.moveTo(b.x - 7, b.y - 14 + bo); ctx.lineTo(b.x + 7, b.y - 14 + bo); ctx.lineTo(b.x, b.y - 2 + bo); ctx.fill();
+    ctx.restore();
+    ctx.strokeStyle = "#16a34a"; ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(b.x, b.y - 28 + bo, 15, 0, 7); ctx.stroke();
+    ctx.font = "17px system-ui,sans-serif"; ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.fillStyle = "#000";
+    ctx.fillText(raw.pump.icon || "⛽", b.x, b.y - 27 + bo);
+    if (raw.pump.price != null) label(b.x, b.y - 58 + bo, raw.pump.price.toFixed(3).replace(".", ",") + " €", "#16a34a");
+
+    if (live){
+      const l = S(R.proj(live.lon, live.lat));
+      ctx.fillStyle = "rgba(47,123,255,.18)"; circ(l.x, l.y, 22);
+      ctx.fillStyle = "#fff"; circ(l.x, l.y, 8); ctx.fillStyle = "#2f7bff"; circ(l.x, l.y, 5.5);
+    }
+    if (pulse){
+      const p = S(pulse.p), k = Math.min(1, (T - pulse.t) / 1.2);
+      ctx.strokeStyle = `rgba(255,255,255,${1 - k})`; ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(p.x, p.y, 6 + k * 30, 0, 7); ctx.stroke();
+      ctx.fillStyle = "#fff"; circ(p.x, p.y, 6); ctx.fillStyle = "#2f7bff"; circ(p.x, p.y, 3.5);
+      if (k >= 1) pulse.t = T;
+    }
+  }
+  function label(x, y, t, col){
+    ctx.font = "700 12px system-ui,sans-serif"; ctx.textAlign = "center"; ctx.textBaseline = "middle";
+    const w = ctx.measureText(t).width + 16;
+    ctx.save(); ctx.shadowColor = "rgba(0,0,0,.3)"; ctx.shadowBlur = 6; ctx.fillStyle = col; rrect(x - w / 2, y - 11, w, 22, 11); ctx.fill(); ctx.restore();
+    ctx.fillStyle = "#fff"; ctx.fillText(t, x, y + .5);
+  }
+  function drawSky(dt, sky){
+    clouds.slice(0, nClouds()).forEach(c => {
+      if (!RM) c.x += c.v * dt; if (c.x - c.s * 60 > W) c.x = -c.s * 60;
+      const y = sky ? 70 + (c.y % Math.max(40, H * .3 - 120)) : c.y;
+      if (!NIGHT && !sky){ ctx.fillStyle = "rgba(0,0,0,.07)"; cloudShape(c.x + 34, y + 46, c.s); }
+      ctx.fillStyle = overcast() > .3 ? (NIGHT ? "rgba(120,130,160,.22)" : "rgba(140,150,168,.88)") : P.cloud; cloudShape(c.x, y, c.s * (sky ? .8 : 1));
+    });
+    const pk = precipKind();
+    if (pk === "snow"){
+      ctx.fillStyle = "rgba(255,255,255,.85)";
+      flakes.forEach(f => {
+        if (!RM){ f.y += f.v * dt; f.x += Math.sin(T * 1.3 + f.p) * .4 * windK(); }
+        if (f.y > H + 5){ f.y = -5; f.x = Math.random() * W; }
+        circ(f.x, f.y, f.r);
+      });
+    } else if (pk){
+      ctx.strokeStyle = NIGHT ? "rgba(170,190,230,.5)" : "rgba(70,100,160,.45)"; ctx.lineWidth = 1.2; ctx.beginPath();
+      flakes.forEach(f => {
+        if (!RM){ f.y += f.v * dt; f.x -= 60 * dt * windK(); }
+        if (f.y > H + 10 || f.x < -10){ f.y = -14; f.x = Math.random() * (W + 80); }
+        ctx.moveTo(f.x, f.y); ctx.lineTo(f.x + 2.5, f.y - 13);
+      });
+      ctx.stroke();
+    }
+    if (vignette){ ctx.fillStyle = vignette; ctx.fillRect(0, 0, W, H); }
+  }
+  function cloudShape(x, y, s){ circ(x, y, 16 * s); circ(x + 18 * s, y - 7 * s, 20 * s); circ(x + 38 * s, y, 15 * s); ell(x + 19 * s, y + 6 * s, 34 * s, 10 * s); }
+
+  /* ---- glavna petlja ---- */
+  function frame(ts){
+    const dt = Math.min(.05, (ts - (last || ts)) / 1000); last = ts; T += dt;
+    if (NV.on && R){ drawNav(dt); raf = requestAnimationFrame(frame); return; }
+    ctx.setTransform(DPR, 0, 0, DPR, 0, 0); ctx.fillStyle = P.grass; ctx.fillRect(0, 0, W, H); glowFill(0, 0, W, H, glowS);
+    if (R){
+      reveal = RM ? 1 : Math.min(1, reveal + dt / 1.6);
+      if (follow){ const c = at(Math.min(R.L, Math.max(0, (T - 1.6) % (R.L / Math.max(45, Math.min(170, R.L / 7)) + 1.6)) * Math.max(45, Math.min(170, R.L / 7)))); camTo = {s: 2.6, x: W / 2 - c.x * 2.6, y: (H - 175) / 2 + 40 - c.y * 2.6}; }
+      if (camTo){
+        const f = RM ? 1 : 1 - Math.pow(.0015, dt);
+        cam.s += (camTo.s - cam.s) * f; cam.x += (camTo.x - cam.x) * f; cam.y += (camTo.y - cam.y) * f;
+        if (!follow && Math.abs(camTo.s - cam.s) < .002 && Math.abs(camTo.x - cam.x) < .5 && Math.abs(camTo.y - cam.y) < .5) camTo = null;
+      }
+      ctx.setTransform(DPR * cam.s, 0, 0, DPR * cam.s, DPR * cam.x, DPR * cam.y);
+      const vx0 = -cam.x / cam.s - 30, vx1 = (W - cam.x) / cam.s + 30, vy0 = -cam.y / cam.s - 10, vy1 = (H - cam.y) / cam.s + 50;
+      const vis = o => o.x > vx0 && o.x < vx1 && o.y > vy0 && o.y < vy1;
+
+      ctx.fillStyle = P.dot;
+      R.dots.forEach(d => { if (vis(d)){ if (d.f){ ctx.fillStyle = d.f; ctx.fillRect(d.x, d.y, 2, 2); ctx.fillStyle = P.dot; } else ctx.fillRect(d.x, d.y, 2.2, 1.4); } });
+      R.ponds.forEach(drawPond);
+
+      ctx.lineJoin = ctx.lineCap = "round";
+      const rev = [R.L * reveal, R.L + 50];
+      const stroke = (w, col, dash, off) => { ctx.lineWidth = w; ctx.strokeStyle = col; ctx.setLineDash(dash); ctx.lineDashOffset = off || 0; ctx.stroke(R.path); };
+      stroke(16, P.casing, rev); stroke(11.5, P.road, rev);
+      if (NIGHT){ ctx.save(); ctx.shadowColor = P.route; ctx.shadowBlur = 12; stroke(5, P.route, rev); ctx.restore(); } else stroke(5, P.route, rev);
+      if (reveal >= 1) stroke(1.8, "rgba(255,255,255,.9)", [3, 11], RM ? 0 : -T * 26);
+      ctx.setLineDash([]);
+
+      R.objs.forEach(o => { if (vis(o)) o.k === "b" ? drawBuilding(o) : o.k === "u" ? drawBush(o) : drawTree(o); });
+
+      if (NIGHT) R.lights.forEach(l => { if (vis(l)){
+        const g = ctx.createRadialGradient(l.x, l.y, 0, l.x, l.y, 10); g.addColorStop(0, "rgba(255,220,120,.55)"); g.addColorStop(1, "rgba(255,220,120,0)");
+        ctx.fillStyle = g; circ(l.x, l.y, 10); ctx.fillStyle = "#ffe9a8"; circ(l.x, l.y, 1.4); } });
+
+      if (reveal >= 1) drawCar();
+      ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+      drawPins();
+    }
+    ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+    drawSky(dt);
+    raf = requestAnimationFrame(frame);
+  }
+
+
+  /* ================= NAVIGACIJA (pogled iza auta) ================= */
+  const NV = {on: false, s: 0, hd: 0, mult: 3, arrived: false, t: 0, gps: null, spd: 0, lastUi: 0, off: false, offT: 0, h: Math.min(4, Math.max(.5, parseFloat(store.get("camH")) || 1)), rerouting: false, lastRe: -1e9, reMsg: 0};
+  const SKY = NIGHT ? ["#060b1f", "#1d2a4d"] : WINTER ? ["#8fbfe8", "#e6f1fa"] : ["#6fb6f2", "#d7ecfb"];
+  const FOG = NIGHT ? "#1d2a4d" : WINTER ? "#e6f1fa" : "#d7ecfb";
+  let stars = [];
+
+  function atM(s){
+    const M = R.M, cum = R.cumM; s = Math.max(0, Math.min(R.LM, s));
+    let lo = 0, hi = cum.length - 1;
+    while (hi - lo > 1){ const m = (lo + hi) >> 1; cum[m] < s ? lo = m : hi = m; }
+    const a = M[lo], b = M[hi], seg = (cum[hi] - cum[lo]) || 1, t = (s - cum[lo]) / seg;
+    return {x: a.x + (b.x - a.x) * t, y: a.y + (b.y - a.y) * t, i: hi};
+  }
+
+  function genNav(){
+    const M = R.M, SC = 80, seedBase = (raw.pump.id | 0) + 555;
+    const segGrid = new Map(), gk = (x, y) => Math.floor(x / SC) + "," + Math.floor(y / SC);
+    for (let i = 1; i < M.length; i++){
+      const a = M[i - 1], b = M[i], n = Math.max(1, Math.ceil(Math.hypot(b.x - a.x, b.y - a.y) / 25));
+      for (let k = 0; k <= n; k++){ const key = gk(a.x + (b.x - a.x) * k / n, a.y + (b.y - a.y) * k / n);
+        let arr = segGrid.get(key); if (!arr) segGrid.set(key, arr = []); if (arr[arr.length - 1] !== i) arr.push(i); }
+    }
+    const distM = (x, y) => { let m = 999; const gx = Math.floor(x / SC), gy = Math.floor(y / SC);
+      for (let ix = -1; ix <= 1; ix++) for (let iy = -1; iy <= 1; iy++){ const arr = segGrid.get((gx + ix) + "," + (gy + iy)); if (arr) for (const i of arr){ const v = segDist(x, y, M[i - 1], M[i]); if (v < m) m = v; } }
+      return m; };
+    const stubG = new Map(), SG = 80;
+    R.stubs.forEach(st => { const k = Math.floor(st.a.x / SG) + "," + Math.floor(st.a.y / SG); let arr = stubG.get(k); if (!arr) stubG.set(k, arr = []); arr.push(st); });
+    const nearStub = (x, y, pad) => { const gx = Math.floor(x / SG), gy = Math.floor(y / SG);
+      for (let ix = -1; ix <= 1; ix++) for (let iy = -1; iy <= 1; iy++){ const arr = stubG.get((gx + ix) + "," + (gy + iy)); if (arr) for (const st of arr) if (segDist(x, y, st.a, st.b) < 9 + pad) return true; }
+      return false; };
+    const OC = 80, og = new Map();
+    function cell(gx, gy){
+      const key = gx + "," + gy; let arr = og.get(key); if (arr) return arr;
+      arr = []; og.set(key, arr);
+      const rnd = rng((gx * 73856093) ^ (gy * 19349663) ^ seedBase), STEP = 16;
+      for (let i = 0; i < OC / STEP; i++) for (let j = 0; j < OC / STEP; j++){
+        const x = gx * OC + (i + rnd()) * STEP, y = gy * OC + (j + rnd()) * STEP, v = rnd(), seed = rnd() * 100, r1 = rnd(), r2 = rnd(), r3 = rnd(), r4 = rnd();
+        const oo = distM(x, y); if (oo < 10.5 || oo > 170) continue;
+        const park = Math.sin(x * .006 + 2) * Math.cos(y * .007 + 1) > .4;
+        let o;
+        if (!park && oo < 60 && v < .55) o = {k: "b", x, y, w: 13 + r1 * 11, dp: 7 + r2 * 5, h: 10 + r3 * 22, c: (r4 * P.walls.length) | 0, roof: r2 < .45 ? "g" : "f", seed};
+        else if (v < (park ? .95 : .8)) o = {k: r1 < (WINTER ? .45 : .3) ? "p" : "t", x, y, seed, s: .9 + r2 * .6, c: (r3 * 3) | 0};
+        else o = {k: "u", x, y, seed, s: .8 + r2 * .5, c: (r3 * 3) | 0};
+        if (!nearStub(x, y, o.k === "b" ? o.w / 2 : 0)) arr.push(o);
+      }
+      return arr;
+    }
+    const posts = [];
+    for (let s = 8; s < R.LM; s += 24){ const a = atM(s), b = atM(s + 2); let dx = b.x - a.x, dy = b.y - a.y; const l = Math.hypot(dx, dy) || 1;
+      posts.push({x: a.x - dy / l * 6.2, y: a.y + dx / l * 6.2}, {x: a.x + dy / l * 6.2, y: a.y - dx / l * 6.2}); }
+    const stubsNear = c => { const out = [], gx = Math.floor(c.x / SG), gy = Math.floor(c.y / SG);
+      for (let ix = -3; ix <= 3; ix++) for (let iy = -3; iy <= 3; iy++){ const arr = stubG.get((gx + ix) + "," + (gy + iy)); if (arr) for (const st of arr){ const d = Math.hypot(st.a.x - c.x, st.a.y - c.y); if (d < 200) out.push({st, d}); } }
+      return out.sort((a, b) => a.d - b.d).slice(0, 20).map(o => o.st); };
+    const prune = c => { if (og.size < 900) return; const gx = c.x / OC, gy = c.y / OC;
+      for (const k of [...og.keys()]){ const [x, y] = k.split(",").map(Number); if (Math.abs(x - gx) > 9 || Math.abs(y - gy) > 9) og.delete(k); } };
+    R.nav = {cell, OC, posts, stubsNear, prune};
+  }
+
+  function headingAt(s){
+    const a = atM(Math.max(0, s - 4)), b = atM(Math.min(R.LM, s + 22));
+    return Math.atan2(b.y - a.y, b.x - a.x);
+  }
+  function stepIdxAt(s){ let i = 0; R.steps.forEach((st, k) => { if (st.sM <= s + .5) i = k; }); return i; }
+
+  function navStart(){
+    if (!R) return;
+    if (!R.nav) genNav();
+    NV.on = true; NV.arrived = false; NV.t = 0; NV.s = 0; NV.hd = headingAt(0); NV.off = false;
+    stars = Array.from({length: 60}, () => ({x: Math.random(), y: Math.random() * .3, r: Math.random() * 1.3 + .3, p: Math.random() * 6}));
+    rv.classList.add("navOn"); sheet.classList.remove("open"); setFollow(false);
+    NV.gps = !!(origin.gps && live); NV.offT = 0; NV.rerouting = false; NV.reMsg = 0; $("nSpeed").textContent = origin.gps ? "📡" : NV.mult + "×";
+    NV.lastUi = 0;
+  }
+  function navStop(){ NV.on = false; camClose(); rv.classList.remove("navOn"); }
+
+  function navUpdate(dt){
+    if (live && origin.gps){
+      const p = R.toM(live.lon, live.lat), n = R.nearestS(p);
+      NV.gps = true; NV.off = n.d > 45;
+      NV.offT = NV.off ? NV.offT + dt : 0;
+      if (NV.offT > 4 && !NV.rerouting && performance.now() - NV.lastRe > 12000) reroute();
+      if (!NV.off) NV.s += (n.s - NV.s) * (1 - Math.pow(.05, dt));
+      if (NV.s >= R.LM - 25 && n.d < 40) NV.arrived = true;
+      NV.spd = live.speed != null ? live.speed : NV.spd;
+    } else if (!NV.arrived){
+      NV.gps = false;
+      const i = stepIdxAt(NV.s), st = R.steps[i] && R.steps[i].s;
+      let v = st && st.duration > 0 ? st.distance / st.duration : 13.9; v = Math.max(6, Math.min(33, v));
+      const nx = R.steps.find(x => x.sM > NV.s + 1);
+      if (nx){ const d = nx.sM - NV.s; if (d < 45) v *= Math.max(.38, d / 45); }
+      if (NV.t < 1.5) v *= NV.t / 1.5;
+      NV.spd = v; NV.s += v * NV.mult * dt;
+      if (NV.s >= R.LM - .5){ NV.s = R.LM; NV.arrived = true; NV.spd = 0; $("nSpeed").textContent = "↺"; }
+    }
+    let target = headingAt(NV.s), d = target - NV.hd;
+    d = Math.atan2(Math.sin(d), Math.cos(d));
+    NV.turn = d; NV.hd += d * (1 - Math.pow(.04, dt));
+  }
+
+  function navUi(){
+    const now = performance.now(); if (now - NV.lastUi < 180) return; NV.lastUi = now;
+    const rem = Math.max(0, R.LM - NV.s), remT = raw.route.duration * rem / R.LM;
+    $("nRem").textContent = NV.arrived ? "Stigli ste" : fmtDur(remT);
+    $("nRemD").textContent = NV.arrived ? raw.pump.name : fmtDist(rem) + " · dolazak " + new Date(Date.now() + remT * 1000).toLocaleTimeString("de-AT", {hour: "2-digit", minute: "2-digit"});
+    $("nSpd").firstElementChild.textContent = Math.round(NV.spd * 3.6);
+    const nx = R.steps.find(x => x.sM > NV.s + 2);
+    if (NV.rerouting){ $("nIc").textContent = "🔄"; $("nDist").textContent = "Nova ruta…"; $("nText").textContent = "Računam put od tvoje pozicije"; $("nName").textContent = ""; return; }
+    if (performance.now() - NV.reMsg < 3500){ $("nIc").textContent = "✅"; $("nDist").textContent = "Ruta preračunata"; $("nText").textContent = fmtDur(raw.route.duration) + " · " + fmtDist(raw.route.distance); $("nName").textContent = ""; return; }
+    if (NV.off){ $("nIc").textContent = "⚠️"; $("nDist").textContent = "Van rute"; $("nText").textContent = "Vrati se na plavu liniju"; $("nName").textContent = ""; return; }
+    if (!nx || NV.arrived){ $("nIc").textContent = raw.pump.icon || "⛽"; $("nDist").textContent = NV.arrived ? "Stigli ste!" : fmtDist(rem); $("nText").textContent = raw.pump.name; $("nName").textContent = raw.pump.price != null ? raw.pump.price.toFixed(3).replace(".", ",") + " €/l" : ""; return; }
+    const [ic, tx] = stepInfo(nx.s, raw.pump.name);
+    $("nIc").textContent = ic; $("nDist").textContent = fmtDist(Math.max(0, nx.sM - NV.s));
+    $("nText").textContent = tx; $("nName").textContent = nx.s.maneuver.type !== "arrive" ? (nx.s.name || "") : "";
+    $("navBan").classList.toggle("soon", nx.sM - NV.s < 80);
+  }
+
+  function drawNav(dt){
+    NV.t += dt; navUpdate(dt); navUi();
+    const intro = RM ? 1 : Math.min(1, NV.t / 1.4), e = 1 - Math.pow(1 - intro, 3);
+    const HcF = 32 * NV.h, B = 150 - 105 * e, Hc = 140 - (140 - HcF) * e;
+    const hor = H * .3, carY = H * .7, F = (carY - hor) * B / Hc;
+    const c = atM(NV.s), cs = Math.cos(NV.hd), sn = Math.sin(NV.hd);
+    const pj = (x, y) => { const dx = x - c.x, dy = y - c.y; return {X: -dx * sn + dy * cs, Z: dx * cs + dy * sn + B}; };
+    const sc = q => ({x: W / 2 + q.X * F / q.Z, y: hor + Hc * F / q.Z});
+    const FAR = 520, NEAR = 3;
+
+    ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+    let g = ctx.createLinearGradient(0, 0, 0, hor); g.addColorStop(0, SKY[0]); g.addColorStop(1, SKY[1]);
+    ctx.fillStyle = g; ctx.fillRect(0, 0, W, hor + 1);
+    if (overcast() > 0){ ctx.fillStyle = `rgba(${NIGHT ? "20,26,40" : "85,95,115"},${overcast() * 1.4})`; ctx.fillRect(0, 0, W, hor + 1); }
+    if (NIGHT && overcast() < .3){ stars.forEach(s => { ctx.fillStyle = `rgba(255,255,255,${.5 + .5 * Math.sin(T * 2 + s.p)})`; circ(s.x * W, s.y * H, s.r); });
+      ctx.fillStyle = "#f4f1dc"; circ(W * .8, H * .09, 14); ctx.fillStyle = SKY[0]; circ(W * .8 + 6, H * .09 - 4, 12); }
+    // daleka brda (paralaksa po pravcu)
+    const par = (NV.hd / (Math.PI * 2)) * W * 2;
+    ctx.fillStyle = NIGHT ? "#16213d" : WINTER ? "#c9dbe8" : "#a9cfa0";
+    ctx.beginPath(); ctx.moveTo(0, hor + 1);
+    for (let x = 0; x <= W + 10; x += 10){ const u = (x + par) * .012; ctx.lineTo(x, hor - 18 - Math.sin(u) * 12 - Math.sin(u * 2.3 + 1) * 7); }
+    ctx.lineTo(W, hor + 1); ctx.fill();
+    if (WINTER){ ctx.fillStyle = NIGHT ? "rgba(200,215,235,.25)" : "rgba(255,255,255,.7)";
+      ctx.beginPath(); ctx.moveTo(0, hor); for (let x = 0; x <= W + 10; x += 10){ const u = (x + par) * .012, y = hor - 18 - Math.sin(u) * 12 - Math.sin(u * 2.3 + 1) * 7; ctx.lineTo(x, y + (y < hor - 26 ? 0 : 6)); } ctx.lineTo(W, hor); ctx.fill(); }
+
+    g = ctx.createLinearGradient(0, hor, 0, H); g.addColorStop(0, FOG); g.addColorStop(.25, P.grass); g.addColorStop(1, P.grass);
+    ctx.fillStyle = g; ctx.fillRect(0, hor, W, H - hor);
+    glowFill(0, hor, W, H - hor, NV.s);
+
+    // put: kvadri po segmentima
+    const M = R.M, cum = R.cumM;
+    let i0 = 1; while (i0 < cum.length - 1 && cum[i0] < NV.s - B - 30) i0++;
+    let i1 = i0; while (i1 < cum.length - 1 && cum[i1] < NV.s + FAR + 50) i1++;
+    function quad(a, b, w, ext){
+      let dx = b.x - a.x, dy = b.y - a.y; const l = Math.hypot(dx, dy); if (!l) return;
+      dx /= l; dy /= l;
+      let A = {x: a.x - dx * ext, y: a.y - dy * ext}, Bp = {x: b.x + dx * ext, y: b.y + dy * ext};
+      let qa = pj(A.x, A.y), qb = pj(Bp.x, Bp.y);
+      if (qa.Z < NEAR && qb.Z < NEAR) return;
+      if (qa.Z < NEAR){ const t = (NEAR - qa.Z) / (qb.Z - qa.Z); A = {x: A.x + (Bp.x - A.x) * t, y: A.y + (Bp.y - A.y) * t}; }
+      if (qb.Z < NEAR){ const t = (NEAR - qb.Z) / (qa.Z - qb.Z); Bp = {x: Bp.x + (A.x - Bp.x) * t, y: Bp.y + (A.y - Bp.y) * t}; }
+      const nx = -dy * w / 2, ny = dx * w / 2;
+      const p1 = sc(pj(A.x + nx, A.y + ny)), p2 = sc(pj(Bp.x + nx, Bp.y + ny)), p3 = sc(pj(Bp.x - nx, Bp.y - ny)), p4 = sc(pj(A.x - nx, A.y - ny));
+      ctx.beginPath(); ctx.moveTo(p1.x, p1.y); ctx.lineTo(p2.x, p2.y); ctx.lineTo(p3.x, p3.y); ctx.lineTo(p4.x, p4.y); ctx.closePath(); ctx.fill();
+      ctx.strokeStyle = ctx.fillStyle; ctx.lineWidth = 1.4; ctx.lineJoin = "round"; ctx.stroke();
+    }
+    ctx.save(); ctx.beginPath(); ctx.rect(0, hor, W, H - hor); ctx.clip();
+    const SN = R.nav.stubsNear(c); R.nav.prune(c);
+    const stubQ = (w1, w2, col, al) => { ctx.fillStyle = col; SN.forEach(st => {
+      const s0 = {x: st.a.x - st.dx * 3, y: st.a.y - st.dy * 3}, mid = {x: st.a.x + st.dx * 16, y: st.a.y + st.dy * 16};
+      ctx.globalAlpha = 1; quad(s0, mid, w1, 0); ctx.globalAlpha = al; quad(mid, st.b, w2, 0); }); ctx.globalAlpha = 1; };
+    stubQ(11, 8, P.casing, .75);
+    ctx.fillStyle = P.casing; for (let i = i0; i <= i1; i++) quad(M[i - 1], M[i], 11, 5.5);
+    stubQ(8.4, 5.4, P.road, .6);
+    ctx.fillStyle = P.road; for (let i = i0; i <= i1; i++) quad(M[i - 1], M[i], 8.4, 4.2);
+    ctx.fillStyle = NIGHT ? "#3d7bff" : "rgba(47,123,255,.95)"; for (let i = i0; i <= i1; i++) if (cum[i] > NV.s - 2) quad(M[i - 1], M[i], 3.2, 1.6);
+    ctx.fillStyle = "rgba(255,255,255,.85)";
+    for (let s = Math.floor((NV.s - B) / 9) * 9; s < NV.s + FAR; s += 9){ if (s < 0 || s + 3 > R.LM) continue;
+      const a = atM(s), b = atM(s + 3); quad(a, b, .45, 0); }
+    // fog preko daljine
+    const fogF = WX && WX.kind === "fog" ? .6 : precipKind() && precipKind() !== "snow" ? .32 : .22;
+    g = ctx.createLinearGradient(0, hor, 0, hor + (H - hor) * fogF); g.addColorStop(0, FOG); g.addColorStop(1, "rgba(0,0,0,0)");
+    ctx.fillStyle = g; ctx.globalAlpha = NIGHT ? .9 : .9; ctx.fillRect(0, hor, W, (H - hor) * fogF); ctx.globalAlpha = 1;
+    ctx.restore();
+
+    // objekti (billboard), od daljih ka bližim
+    const vis = [];
+    const gx = Math.floor(c.x / R.nav.OC), gy = Math.floor(c.y / R.nav.OC), rr = Math.ceil(FAR / R.nav.OC) + 1;
+    for (let ix = -rr; ix <= rr; ix++) for (let iy = -rr; iy <= rr; iy++){
+      const arr = R.nav.cell(gx + ix, gy + iy); if (!arr.length) continue;
+      for (const o of arr){ const q = pj(o.x, o.y); if (q.Z < 16 || q.Z > FAR) continue;
+        if (Math.abs(q.X) > q.Z * W / (2 * F) + 25) continue; vis.push({o, q}); }
+    }
+    if (NIGHT) { const k0 = Math.max(0, Math.floor((NV.s - 38) / 24)) * 2, k1 = Math.min(R.nav.posts.length, (Math.floor((NV.s + FAR - 8) / 24) + 2) * 2); for (let k = k0; k < k1; k++){ const p = R.nav.posts[k], q = pj(p.x, p.y); if (q.Z > 12 && q.Z < FAR && Math.abs(q.X) < q.Z * W / (2 * F) + 10) vis.push({o: {k: "l"}, q}); } }
+    vis.sort((a, b) => b.q.Z - a.q.Z);
+    for (const {o, q} of vis){
+      const p = sc(q), m = F / q.Z, k = m * .225;
+      const FV = WX && WX.kind === "fog" ? 230 : FAR; ctx.globalAlpha = (q.Z > FV - 160 ? Math.max(0, (FV - q.Z) / 160) : 1) * Math.min(1, Math.max(0, (q.Z - 16) / 16));
+      if (o.k === "l"){
+        const top = p.y - 6.5 * m, r = Math.max(2, 3.2 * m), gg = ctx.createRadialGradient(p.x, top, 0, p.x, top, r);
+        gg.addColorStop(0, "rgba(255,220,120,.65)"); gg.addColorStop(1, "rgba(255,220,120,0)"); ctx.fillStyle = gg; circ(p.x, top, r);
+        ctx.fillStyle = "#2a2f3a"; ctx.fillRect(p.x - .1 * m, top, Math.max(1, .2 * m), 6.5 * m);
+        ctx.fillStyle = "#fff3c4"; circ(p.x, top, Math.max(1, .35 * m));
+        continue;
+      }
+      ctx.save(); ctx.translate(p.x, p.y); ctx.scale(k * 2, k * 2);
+      const z = {...o, x: 0, y: 0};
+      o.k === "b" ? drawBuilding(z) : o.k === "u" ? drawBush(z) : drawTree(z);
+      ctx.restore();
+    }
+    ctx.globalAlpha = 1;
+
+    // pumpa na kraju rute
+    const pq = pj(M[M.length - 1].x, M[M.length - 1].y);
+    if (pq.Z > 6 && pq.Z < FAR + 200){
+      const p = sc(pq), k = Math.min(3, F / pq.Z * 1.1);
+      ctx.globalAlpha = pq.Z > FAR ? Math.max(.3, 1 - (pq.Z - FAR) / 200) : 1;
+      const bo = RM ? 0 : -Math.abs(Math.sin(T * 2.6)) * 6;
+      ctx.fillStyle = "#16a34a"; ctx.fillRect(p.x - 1.5, p.y - 40 * k, 3, 40 * k);
+      ctx.save(); ctx.translate(p.x, p.y - 48 * k + bo); ctx.scale(k, k);
+      ctx.fillStyle = "#fff"; circ(0, 0, 15); ctx.strokeStyle = "#16a34a"; ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(0, 0, 13.5, 0, 7); ctx.stroke();
+      ctx.font = "15px system-ui,sans-serif"; ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.fillStyle = "#000"; ctx.fillText(raw.pump.icon || "⛽", 0, 1);
+      ctx.restore(); ctx.globalAlpha = 1;
+    }
+
+    // auto (pogled odpozadi)
+    const u = F / B, lean = Math.max(-.12, Math.min(.12, (NV.turn || 0) * .6));
+    ctx.save(); ctx.translate(W / 2, carY); ctx.rotate(lean);
+    if (NIGHT){ const hg = ctx.createRadialGradient(0, -2.5 * u, 0, 0, -6 * u, 9 * u); hg.addColorStop(0, "rgba(255,240,170,.35)"); hg.addColorStop(1, "rgba(255,240,170,0)");
+      ctx.fillStyle = hg; ctx.beginPath(); ctx.moveTo(-1 * u, -.6 * u); ctx.lineTo(-4 * u, -9 * u); ctx.lineTo(4 * u, -9 * u); ctx.lineTo(1 * u, -.6 * u); ctx.fill(); }
+    ctx.fillStyle = "rgba(0,0,0,.35)"; ell(0, .15 * u, 1.25 * u, .3 * u);
+    ctx.fillStyle = "#c62f3d"; rrect(-1.05 * u, -1.25 * u, 2.1 * u, 1.1 * u, .25 * u); ctx.fill();
+    ctx.fillStyle = "#ff4757"; rrect(-.82 * u, -1.95 * u, 1.64 * u, .8 * u, .3 * u); ctx.fill();
+    ctx.fillStyle = NIGHT ? "#2b3550" : "#9fc9ec"; rrect(-.66 * u, -1.82 * u, 1.32 * u, .52 * u, .15 * u); ctx.fill();
+    ctx.fillStyle = "rgba(255,255,255,.35)"; ctx.fillRect(-.5 * u, -1.75 * u, .25 * u, .4 * u);
+    ctx.fillStyle = "#1c1f26"; rrect(-1 * u, -.35 * u, .38 * u, .38 * u, .08 * u); ctx.fill(); rrect(.62 * u, -.35 * u, .38 * u, .38 * u, .08 * u); ctx.fill();
+    const brake = NV.spd < 9 && !NV.arrived;
+    ctx.fillStyle = brake || NIGHT ? "#ff2a2a" : "#b3121f";
+    if (brake || NIGHT){ ctx.save(); ctx.shadowColor = "#ff2a2a"; ctx.shadowBlur = .9 * u; }
+    ctx.fillRect(-.98 * u, -1.05 * u, .42 * u, .2 * u); ctx.fillRect(.56 * u, -1.05 * u, .42 * u, .2 * u);
+    if (brake || NIGHT) ctx.restore();
+    ctx.fillStyle = "#f2f2f2"; ctx.fillRect(-.3 * u, -.72 * u, .6 * u, .2 * u);
+    ctx.restore();
+
+    drawSky(dt, true);
+  }
+
+  async function reroute(){
+    if (!live) return;
+    NV.rerouting = true; NV.lastRe = performance.now(); NV.lastUi = 0;
+    try {
+      const d = raw.pump;
+      const url = `https://router.project-osrm.org/route/v1/driving/${live.lon},${live.lat};${d.pos.lon},${d.pos.lat}?overview=full&geometries=geojson&steps=true`;
+      const j = await getJson(url);
+      if (j.code !== "Ok" || !j.routes || !j.routes.length) throw new Error("nema rute");
+      if (!NV.on || !raw || raw.pump !== d) return;
+      raw.route = j.routes[0];
+      build(); genNav(); renderSteps();
+      NV.s = 0; NV.off = false; NV.offT = 0; NV.arrived = false; NV.hd = headingAt(0); NV.reMsg = performance.now();
+      if (navigator.vibrate) try { navigator.vibrate(120); } catch (e) {}
+    } catch (e) {
+      /* pokušaće ponovo za 12 s ako si i dalje van rute */
+    } finally { NV.rerouting = false; NV.lastUi = 0; }
+  }
+
+  $("camH").value = NV.h; $("camV").textContent = NV.h.toFixed(1).replace(".", ",") + "×";
+  let camTimer = 0;
+  const camClose = () => $("camS").classList.remove("open");
+  const camKeep = () => { clearTimeout(camTimer); camTimer = setTimeout(camClose, 2500); };
+  $("camBtn").onclick = e => { e.stopPropagation(); const o = $("camS").classList.toggle("open"); o ? camKeep() : clearTimeout(camTimer); };
+  $("camH").addEventListener("pointerdown", camKeep); $("camH").addEventListener("pointermove", camKeep);
+  cv.addEventListener("pointerdown", camClose);
+  $("camH").oninput = e => { camKeep(); NV.h = +e.target.value; $("camV").textContent = NV.h.toFixed(1).replace(".", ",") + "×"; store.set("camH", NV.h); };
+  $("navGo").onclick = e => { e.stopPropagation(); navStart(); };
+  $("nExit").onclick = navStop;
+  $("nSpeed").onclick = () => {
+    if (NV.gps) return;
+    if (NV.arrived){ NV.s = 0; NV.t = 0; NV.arrived = false; $("nSpeed").textContent = NV.mult + "×"; return; }
+    NV.mult = NV.mult === 1 ? 3 : NV.mult === 3 ? 8 : 1; $("nSpeed").textContent = NV.mult + "×";
+  };
+
+  /* ---- veličina ---- */
+  function resize(){
+    DPR = Math.min(2.5, devicePixelRatio || 1); W = innerWidth; H = innerHeight;
+    cv.width = W * DPR; cv.height = H * DPR;
+    vignette = ctx.createRadialGradient(W / 2, H / 2, Math.min(W, H) * .35, W / 2, H / 2, Math.max(W, H) * .75);
+    vignette.addColorStop(0, "rgba(0,0,0,0)"); vignette.addColorStop(1, NIGHT ? "rgba(0,0,10,.55)" : "rgba(0,30,0,.18)");
+    clouds = Array.from({length: 7}, (_, i) => ({x: Math.random() * W, y: 110 + i * (H - 300) / 7 + Math.random() * 40, s: .7 + Math.random() * .6, v: 6 + Math.random() * 8}));
+    mkParticles();
+    if (raw){ build(); cam = {s: 1, x: 0, y: 0}; camTo = null; if (NV.on) genNav(); }
+  }
+  addEventListener("resize", () => { if (!rv.hidden) resize(); });
+
+  /* ---- dodir: pomeranje, zum ---- */
+  const ptrs = new Map(); let lastTap = 0;
+  function scaleAround(px, py, f){ const ns = Math.min(7, Math.max(.45, cam.s * f)); f = ns / cam.s; cam.x = px - (px - cam.x) * f; cam.y = py - (py - cam.y) * f; cam.s = ns; }
+  function zoomTo(px, py, f){ const ns = Math.min(7, Math.max(.45, cam.s * f)), k = ns / cam.s; camTo = {s: ns, x: px - (px - cam.x) * k, y: py - (py - cam.y) * k}; }
+  function stopAuto(){ camTo = null; setFollow(false); }
+  cv.addEventListener("pointerdown", e => {
+    if (NV.on) return;
+    cv.setPointerCapture(e.pointerId); ptrs.set(e.pointerId, {x: e.clientX, y: e.clientY}); stopAuto(); sheet.classList.remove("open");
+    if (ptrs.size === 1){ const n = performance.now(); if (n - lastTap < 280) zoomTo(e.clientX, e.clientY, 2); lastTap = n; }
+  });
+  cv.addEventListener("pointermove", e => {
+    const old = ptrs.get(e.pointerId); if (!old) return;
+    if (ptrs.size === 1){ cam.x += e.clientX - old.x; cam.y += e.clientY - old.y; }
+    else if (ptrs.size === 2){
+      const o = [...ptrs].find(([id]) => id !== e.pointerId)[1];
+      const d0 = Math.hypot(old.x - o.x, old.y - o.y) || 1, d1 = Math.hypot(e.clientX - o.x, e.clientY - o.y);
+      const mx0 = (old.x + o.x) / 2, my0 = (old.y + o.y) / 2;
+      scaleAround(mx0, my0, d1 / d0); cam.x += (e.clientX + o.x) / 2 - mx0; cam.y += (e.clientY + o.y) / 2 - my0;
+    }
+    ptrs.set(e.pointerId, {x: e.clientX, y: e.clientY});
+  });
+  ["pointerup", "pointercancel"].forEach(t => cv.addEventListener(t, e => ptrs.delete(e.pointerId)));
+  cv.addEventListener("wheel", e => { e.preventDefault(); stopAuto(); scaleAround(e.clientX, e.clientY, Math.exp(-e.deltaY * .0015)); }, {passive: false});
+
+  function setFollow(on){ follow = on; $("rvFollow").classList.toggle("on", on); if (!on && camTo && camTo.follow) camTo = null; }
+  $("rvIn").onclick = () => { setFollow(false); zoomTo(W / 2, (H - 175) / 2 + 40, 1.6); };
+  $("rvOut").onclick = () => { setFollow(false); zoomTo(W / 2, (H - 175) / 2 + 40, 1 / 1.6); };
+  $("rvFit").onclick = () => { setFollow(false); camTo = {s: 1, x: 0, y: 0}; };
+  $("rvFollow").onclick = () => setFollow(!follow);
+  $("rvSum").onclick = () => sheet.classList.toggle("open");
+  $("rvClose").onclick = close;
+  addEventListener("keydown", e => { if (e.key === "Escape" && !rv.hidden) NV.on ? navStop() : close(); });
+
+  /* ---- uputstva ---- */
+  function renderSteps(){
+    const r = raw.route;
+    $("rvDur").textContent = fmtDur(r.duration);
+    $("rvDist").textContent = fmtDist(r.distance);
+    $("rvEta").textContent = "dolazak oko " + new Date(Date.now() + r.duration * 1000).toLocaleTimeString("de-AT", {hour: "2-digit", minute: "2-digit"});
+    $("rvFrom").textContent = "Od: " + origin.label + "  →  " + raw.pump.name;
+    $("rvSteps").innerHTML = R.steps.map((st, i) => {
+      const [ic, tx] = stepInfo(st.s, raw.pump.name), nm = st.s.maneuver.type !== "depart" && st.s.name ? st.s.name : "";
+      const sub = [nm, st.s.maneuver.type !== "arrive" && st.s.distance ? "zatim " + fmtDist(st.s.distance) : ""].filter(Boolean).join(" · ");
+      return `<div class="step" data-i="${i}" style="animation-delay:${Math.min(i, 10) * 40}ms"><div class="ic">${ic}</div><div class="tx">${esc(tx)}${sub ? `<span>${esc(sub)}</span>` : ""}</div></div>`;
+    }).join("");
+    requestAnimationFrame(() => rv.style.setProperty("--peek", ($("rvSum").offsetHeight + 22) + "px"));
+  }
+  $("rvSteps").onclick = e => {
+    const el = e.target.closest(".step"); if (!el || !R) return;
+    const i = +el.dataset.i, p = R.steps[i].p;
+    document.querySelectorAll(".step").forEach(s => s.classList.toggle("on", s === el));
+    setFollow(false); sheet.classList.remove("open");
+    camTo = {s: 3, x: W / 2 - p.x * 3, y: (H - 175) / 2 + 40 - p.y * 3};
+    pulse = {p, t: T};
+  };
+
+  /* ---- otvaranje / zatvaranje ---- */
+  async function getJson(url){
+    let lastErr = "";
+    for (let i = 0; i < ROUTES.length; i++){
+      try { const r = await fetch(ROUTES[i](url)); if (!r.ok) throw new Error("HTTP " + r.status); return await r.json(); }
+      catch (e){ lastErr = e.message; }
+    }
+    throw new Error(lastErr);
+  }
+  async function open(d){
+    rv.hidden = false; document.body.style.overflow = "hidden";
+    navStop(); raw = null; R = null; pulse = null; active = -1; setFollow(false); sheet.classList.remove("open");
+    $("rvName").textContent = d.name; $("rvAddr").textContent = d.addr + " · " + d.dist.toFixed(1).replace(".", ",") + " km";
+    $("rvDur").textContent = "…"; $("rvDist").textContent = ""; $("rvEta").textContent = ""; $("rvFrom").textContent = ""; $("rvSteps").innerHTML = "";
+    $("rvLoad").classList.remove("hide"); $("rvLoadTx").textContent = "Računam rutu…";
+    rv.style.setProperty("--peek", "120px");
+    loadWeather(center);
+    resize(); requestAnimationFrame(() => rv.classList.add("show"));
+    if (!raf){ last = 0; raf = requestAnimationFrame(frame); }
+    try {
+      const url = `https://router.project-osrm.org/route/v1/driving/${center.lon},${center.lat};${d.pos.lon},${d.pos.lat}?overview=full&geometries=geojson&steps=true`;
+      const j = await getJson(url);
+      if (j.code !== "Ok" || !j.routes || !j.routes.length) throw new Error(j.message || "ruta nije pronađena");
+      raw = {route: j.routes[0], pump: d};
+      build(); renderSteps();
+      reveal = 0; T = 0;
+      const s0 = RM ? 1 : 1.35; cam = {s: s0, x: W / 2 * (1 - s0), y: H / 2 * (1 - s0)}; camTo = {s: 1, x: 0, y: 0};
+      $("rvLoad").classList.add("hide");
+      if (origin.gps && navigator.geolocation)
+        watchId = navigator.geolocation.watchPosition(p => live = {lat: p.coords.latitude, lon: p.coords.longitude, speed: p.coords.speed}, () => {}, {enableHighAccuracy: true});
+    } catch (e){
+      $("rvLoadTx").textContent = "Ruta trenutno nije dostupna (" + e.message + ").";
+      rv.querySelector(".rvLoad .spinner").style.display = "none";
+      $("rvDur").textContent = "–";
+    }
+  }
+  function close(){
+    navStop(); rv.classList.remove("show"); document.body.style.overflow = "";
+    if (watchId != null){ navigator.geolocation.clearWatch(watchId); watchId = null; live = null; }
+    setTimeout(() => { rv.hidden = true; cancelAnimationFrame(raf); raf = 0; R = null; raw = null;
+      rv.querySelector(".rvLoad .spinner").style.display = ""; }, 350);
+  }
+  return {open};
+})();
+</script>
+<script>
+(() => {
+  const home = $("home");
+  if (!window.L){ home.hidden = true; return; }          // bez mape: odmah aplikacija
+  document.body.style.overflow = "hidden";
+  let saved = null; try { saved = JSON.parse(store.get("mapc") || "null"); } catch (e) {}
+  const map = L.map("map", {zoomControl: false}).setView(saved ? [saved.lat, saved.lon] : [48.2082, 16.3738], saved ? 13 : 12);
+  L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {maxZoom: 19, attribution: "© OpenStreetMap"}).addTo(map);
+  const circle = L.circle(map.getCenter(), {radius: (+$("radius").value || 10) * 1000, color: "#4f46e5", weight: 2, fillColor: "#4f46e5", fillOpacity: .08, interactive: false}).addTo(map);
+  const layer = L.layerGroup().addTo(map);
+  let hOrigin = {label: "Izabrana tačka", gps: false};
+  const hs = (t, m) => { const e = $("hStatus"); e.className = "status" + (m === "err" ? " err" : ""); e.textContent = t; };
+  map.on("move", () => circle.setLatLng(map.getCenter()));
+  map.on("dragstart", () => { hOrigin = {label: "Izabrana tačka", gps: false}; });
+  $("hRad").value = $("radius").value; $("hRadV").textContent = $("radius").value + " km";
+  $("hRad").oninput = e => { const v = e.target.value; $("hRadV").textContent = v + " km"; $("radius").value = v; $("radVal").textContent = v + " km"; store.set("radius", v); circle.setRadius(v * 1000); };
+
+  let hStart = {lat: map.getCenter().lat, lon: map.getCenter().lng, label: "Izabrana tačka", gps: false}, dest = null, destMk = null;
+  function setDest(lat, lon, label, addr){
+    dest = {lat, lon, label, addr: addr || label};
+    if (destMk) destMk.remove();
+    destMk = L.marker([lat, lon], {icon: L.divIcon({className: "pmw", html: '<div class="dpin">🏁</div>', iconSize: [0, 0]}), interactive: false}).addTo(map);
+    $("hRoute").hidden = false; hs("Start: " + hStart.label + "  →  Cilj: " + label);
+  }
+  function clearDest(){ dest = null; if (destMk){ destMk.remove(); destMk = null; } $("hRoute").hidden = true; }
+  async function findDest(){
+    const q = $("hDest").value.trim(); if (!q) return clearDest(); $("hDest").blur(); hs("Tražim cilj „" + q + "“…");
+    try {
+      const r = await fetch("https://nominatim.openstreetmap.org/search?format=json&limit=1&q=" + encodeURIComponent(q));
+      const j = await r.json();
+      if (!j.length) return hs("Nisam pronašao cilj „" + q + "“.", "err");
+      const a = j[0], parts = (a.display_name || q).split(",").map(x => x.trim());
+      setDest(+a.lat, +a.lon, j[0].name || parts[0] || q, parts.slice(0, 3).join(", "));
+      const b = L.latLngBounds([[hStart.lat, hStart.lon], [+a.lat, +a.lon]]);
+      map.flyToBounds(b, {padding: [90, 90], maxZoom: 15, duration: 1.1});
+    } catch (e) { hs("Pretraga cilja ne radi (" + e.message + ").", "err"); }
+  }
+  $("hDestBtn").onclick = findDest;
+  $("hDest").addEventListener("keydown", e => { if (e.key === "Enter") findDest(); });
+  $("hDest").addEventListener("input", e => { if (!e.target.value) clearDest(); });
+  map.on("click", e => { setDest(e.latlng.lat, e.latlng.lng, "Izabrani cilj"); $("hDest").value = ""; });
+  $("hRoute").onclick = () => {
+    if (!dest) return;
+    const d = {id: "dest", name: dest.label, addr: dest.addr, pos: {lat: dest.lat, lon: dest.lon}, dist: haversine(hStart, {lat: dest.lat, lon: dest.lon}), price: null, open: true, icon: "🏁"};
+    const keep = center; center = {lat: hStart.lat, lon: hStart.lon}; origin = {label: hStart.label, gps: hStart.gps};
+    RV.open(d); center = keep;
+  };
+
+  function go(lat, lon, label, gps){ hOrigin = {label, gps}; hStart = {lat, lon, label, gps}; if (dest) hs("Start: " + label + "  →  Cilj: " + dest.label); map.flyTo([lat, lon], 13, {duration: 1.1}); }
+  async function find(){
+    const q = $("hCity").value.trim(); if (!q) return; $("hCity").blur(); hs("Tražim „" + q + "“…");
+    try {
+      const r = await fetch("https://nominatim.openstreetmap.org/search?format=json&limit=1&countrycodes=at&q=" + encodeURIComponent(q));
+      const j = await r.json();
+      if (!j.length) return hs("Nisam pronašao „" + q + "“ u Austriji.", "err");
+      hs(""); store.set("city", q); go(+j[0].lat, +j[0].lon, q, false);
+    } catch (e) { hs("Pretraga ne radi (" + e.message + ").", "err"); }
+  }
+  $("hSearch").onclick = find; $("hCity").addEventListener("keydown", e => { if (e.key === "Enter") find(); });
+  $("hGeo").onclick = () => {
+    hs("Tražim tvoju lokaciju…");
+    getLocation(p => { hs(""); go(p.coords.latitude, p.coords.longitude, "Tvoja lokacija", true); },
+      () => hs("Lokacija nije dostupna — uključi lokaciju u Windowsu ili upiši grad.", "err"));
+  };
+
+  function showApp(){
+    home.classList.add("out"); document.body.style.overflow = ""; scrollTo(0, 0);
+    setTimeout(() => { if (home.classList.contains("out")) home.hidden = true; }, 460);
+  }
+  function showMap(){
+    home.hidden = false; document.body.style.overflow = "hidden"; map.invalidateSize();
+    requestAnimationFrame(() => home.classList.remove("out"));
+    if (center){ circle.setLatLng([center.lat, center.lon]); circle.setRadius((+$("radius").value || 10) * 1000); map.fitBounds(circle.getBounds(), {padding: [30, 30]}); }
+  }
+  $("hGo").onclick = () => {
+    const c = map.getCenter(); store.set("mapc", JSON.stringify({lat: c.lat, lon: c.lng}));
+    origin = {...hOrigin}; $("city").value = hOrigin.label === "Izabrana tačka" || hOrigin.gps ? "" : hOrigin.label;
+    showApp(); load({lat: c.lat, lon: c.lng});
+  };
+  $("toMap").onclick = showMap;
+
+  window.paintMarkers = () => {
+    layer.clearLayers();
+    const priced = data.filter(d => d.price != null), min = priced.length ? Math.min(...priced.map(d => d.price)) : null;
+    data.forEach(d => {
+      const best = d.price != null && d.price === min;
+      const html = `<div class="pm${best ? " best" : ""}${d.price == null ? " na" : ""}">${d.price != null ? d.price.toFixed(3).replace(".", ",") : "⛽"}</div>`;
+      L.marker([d.pos.lat, d.pos.lon], {icon: L.divIcon({className: "pmw", html, iconSize: [0, 0]}), zIndexOffset: best ? 1000 : 0})
+        .on("click", () => RV.open(d)).addTo(layer);
+    });
+  };
+})();
+</script>
+</body>
+</html>
