@@ -277,7 +277,7 @@ body{font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background
 .hTop .search input{font-size:16px}
 .hRad{display:flex;align-items:center;gap:10px;margin-top:10px;font-size:.85rem;color:var(--muted)}
 .hRad input{flex:1;accent-color:var(--accent)}.hRad b{min-width:48px;text-align:right;color:var(--text)}
-.hPin{position:absolute;left:50%;top:50%;z-index:900;transform:translate(-50%,-92%);font-size:2.4rem;pointer-events:none;filter:drop-shadow(0 4px 4px rgba(0,0,0,.35));animation:hpin 1.6s ease-in-out infinite}
+.hPin{position:absolute;left:0;top:0;transform:translate(-50%,-92%);font-size:2.4rem;pointer-events:none;filter:drop-shadow(0 4px 4px rgba(0,0,0,.35));animation:hpin 1.6s ease-in-out infinite}
 @keyframes hpin{0%,100%{transform:translate(-50%,-92%)}50%{transform:translate(-50%,-110%)}}
 .hBot{position:absolute;z-index:1000;left:12px;right:12px;bottom:calc(env(safe-area-inset-bottom) + 16px);animation:fadeUp .6s .1s ease both}
 .hBtns{display:flex;gap:10px}.hBtns .hGo{flex:1}.hRoute{background:linear-gradient(135deg,#16a34a,#0ea5e9)!important;box-shadow:0 10px 28px rgba(22,163,74,.4)!important}.hRoute[hidden]{display:none}
@@ -337,7 +337,6 @@ body,button,input{font-family:"Fredoka",system-ui,-apple-system,"Segoe UI",Robot
 </style>
 <div id="home">
   <div id="map"></div>
-  <div class="hPin">📍</div>
   <div class="hTop">
     <div class="search">
       <input id="hCity" type="search" enterkeyhint="search" placeholder="Grad ili adresa, npr. Linz" autocomplete="off">
@@ -352,7 +351,7 @@ body,button,input{font-family:"Fredoka",system-ui,-apple-system,"Segoe UI",Robot
     <div class="status" id="hStatus"></div>
   </div>
   <div class="hBot">
-    <div class="hHint">Pomeri mapu tako da ⛽ pretraga bude oko tačke</div>
+    <div class="hHint">📍 = start · dodirni mapu za 🏁 cilj · dugo drži za novi start</div>
     <div class="hBtns"><button class="hGo" id="hGo">⛽ Gorivo</button><button class="hGo hRoute" id="hRoute" hidden>🧭 Do cilja</button></div>
   </div>
 </div>
@@ -794,6 +793,93 @@ const TOON = (() => {
   }
   return {draw, get, SEASON, TREES: TREES.length};
 })();
+
+/* ================= PRAVE ULICE OKO RUTE =================
+   Skida vektorske pločice OpenFreeMap-a (isti besplatni podaci kao mapa) u pojasu od ~250 m oko rute
+   i vraća ulice sa pravim imenima, u lon/lat koordinatama. */
+const STREETS = (() => {
+  const Z = 14, KEEP = {motorway: 1, trunk: 1, primary: 1, secondary: 1, tertiary: 1, minor: 1, service: 1};
+  let tplP = null; const cache = new Map();
+  const tpl = () => tplP || (tplP = fetch("https://tiles.openfreemap.org/planet").then(r => r.json()).then(j => j.tiles[0]).catch(e => { tplP = null; throw e; }));
+  // minimalni čitač Mapbox Vector Tile (protobuf) formata
+  function decode(buf, want){
+    const b = new Uint8Array(buf), td = new TextDecoder(); let p = 0;
+    const vint = () => { let r = 0, s = 1, c; do { c = b[p++]; r += (c & 127) * s; s *= 128; } while (c & 128); return r; };
+    const skip = t => { if (t === 0) vint(); else if (t === 1) p += 8; else if (t === 2){ const l = vint(); p += l; } else if (t === 5) p += 4; };
+    const packed = () => { const e = vint() + p, a = []; while (p < e) a.push(vint()); return a; };
+    const out = {};
+    while (p < b.length){
+      const k = vint(); if ((k >> 3) !== 3 || (k & 7) !== 2){ skip(k & 7); continue; }
+      const end = vint() + p; let name = "", ext = 4096; const keys = [], vals = [], feats = [];
+      while (p < end){
+        const k2 = vint(), f = k2 >> 3, t = k2 & 7;
+        if (f === 1){ const l = vint(); name = td.decode(b.subarray(p, p + l)); p += l; }
+        else if (f === 2){ const l = vint(); feats.push([p, p + l]); p += l; }
+        else if (f === 3){ const l = vint(); keys.push(td.decode(b.subarray(p, p + l))); p += l; }
+        else if (f === 4){ const e = vint() + p; let v = null;
+          while (p < e){ const k3 = vint(), f3 = k3 >> 3;
+            if (f3 === 1){ const l = vint(); v = td.decode(b.subarray(p, p + l)); p += l; }
+            else if (f3 === 2){ v = new DataView(b.buffer, b.byteOffset + p, 4).getFloat32(0, true); p += 4; }
+            else if (f3 === 3){ v = new DataView(b.buffer, b.byteOffset + p, 8).getFloat64(0, true); p += 8; }
+            else if (f3 === 6){ const n = vint(); v = n % 2 ? -(n + 1) / 2 : n / 2; }
+            else if (f3 === 7) v = !!vint(); else v = vint(); }
+          vals.push(v); }
+        else if (f === 5) ext = vint(); else skip(t);
+      }
+      p = end;
+      if (!want.includes(name)) continue;
+      const L = out[name] = [], save = p;
+      for (const [s0, e0] of feats){
+        p = s0; let tags = [], type = 0, g = [];
+        while (p < e0){ const k4 = vint(), f = k4 >> 3, t = k4 & 7;
+          if (f === 2) tags = packed(); else if (f === 3) type = vint(); else if (f === 4) g = packed(); else skip(t); }
+        const props = {}; for (let i = 0; i < tags.length; i += 2) props[keys[tags[i]]] = vals[tags[i + 1]];
+        const lines = []; let x = 0, y = 0, cur = null;
+        for (let i = 0; i < g.length;){ const c = g[i++], id = c & 7, n = c >> 3;
+          if (id === 7){ if (cur) cur.push(cur[0]); continue; }
+          for (let j = 0; j < n; j++){ const dx = g[i++], dy = g[i++]; x += dx % 2 ? -(dx + 1) / 2 : dx / 2; y += dy % 2 ? -(dy + 1) / 2 : dy / 2;
+            if (id === 1){ cur = [[x / ext, y / ext]]; lines.push(cur); } else cur.push([x / ext, y / ext]); } }
+        L.push({props, type, lines});
+      }
+      p = save;
+    }
+    return out;
+  }
+  const n = 2 ** Z;
+  const tileOf = (lon, lat) => [Math.floor((lon + 180) / 360 * n), Math.floor((1 - Math.log(Math.tan(lat * Math.PI / 180) + 1 / Math.cos(lat * Math.PI / 180)) / Math.PI) / 2 * n)];
+  const toLL = (tx, ty, u, v) => [(tx + u) / n * 360 - 180, Math.atan(Math.sinh(Math.PI * (1 - 2 * (ty + v) / n))) * 180 / Math.PI];
+  async function tile(t, tx, ty){
+    const key = tx + "/" + ty; if (cache.has(key)) return cache.get(key);
+    const pr = fetch(t.replace("{z}", Z).replace("{x}", tx).replace("{y}", ty)).then(r => { if (!r.ok) throw new Error(r.status); return r.arrayBuffer(); })
+      .then(buf => { const d = decode(buf, ["transportation", "transportation_name"]), lines = [], names = [];
+        (d.transportation || []).forEach(f => { const c = f.props.class; if (f.type !== 2 || !KEEP[c] || f.props.brunnel === "tunnel") return;
+          f.lines.forEach(l => lines.push({cls: c, pts: l.map(([u, v]) => toLL(tx, ty, u, v))})); });
+        (d.transportation_name || []).forEach(f => { const nm = f.props.name || f.props["name:latin"]; if (f.type !== 2 || !nm || !KEEP[f.props.class]) return;
+          f.lines.forEach(l => names.push({name: nm, cls: f.props.class, pts: l.map(([u, v]) => toLL(tx, ty, u, v))})); });
+        return {lines, names}; })
+      .catch(e => { cache.delete(key); throw e; });
+    cache.set(key, pr); return pr;
+  }
+  // pločice duž rute (pojas ±250 m), najviše 40, redom od starta
+  async function load(coords){
+    const t = await tpl(), seen = new Set(), list = [];
+    for (const [lon, lat] of coords){
+      const dLat = 250 / 110540, dLon = 250 / (111320 * Math.cos(lat * Math.PI / 180));
+      for (const [a, b] of [[-1, -1], [1, -1], [-1, 1], [1, 1], [0, 0]]){
+        const [tx, ty] = tileOf(lon + a * dLon, lat + b * dLat), k = tx + "/" + ty;
+        if (!seen.has(k) && list.length < 40){ seen.add(k); list.push([tx, ty]); }
+      }
+    }
+    const res = [];
+    for (let i = 0; i < list.length; i += 6){
+      const part = await Promise.allSettled(list.slice(i, i + 6).map(([x, y]) => tile(t, x, y)));
+      part.forEach(r => { if (r.status === "fulfilled") res.push(r.value); });
+    }
+    if (!res.length) throw new Error("ulice nisu dostupne");
+    return {lines: res.flatMap(r => r.lines), names: res.flatMap(r => r.names)};
+  }
+  return {load};
+})();
 </script>
 
 <script>
@@ -1012,7 +1098,130 @@ const RV = (() => {
         stubs.push({a: {x: sp.x, y: sp.y}, b: {x: sp.x + dx * SL, y: sp.y + dy * SL}, dx, dy, round: /roundabout|rotary/.test((st.maneuver || {}).type || "")});
       });
     })));
-    R = {stubs, pts, cum, L, path, objs, ponds, dots, lights, steps, proj, start: pts[0], end: pts[pts.length - 1], M, cumM, LM, toM, nearestS, nav: null};
+    const nearRoute = p => { let best = null; const gx = Math.floor(p.x / NC), gy = Math.floor(p.y / NC);
+      for (let ix = -1; ix <= 1; ix++) for (let iy = -1; iy <= 1; iy++){ const arr = ng.get((gx + ix) + "," + (gy + iy)); if (arr) for (const i of arr){ const r = projSeg(p, i); if (!best || r.d < best.d) best = r; } }
+      return best || {d: 1e9, s: 0}; };
+    R = {stubs, pts, cum, L, path, objs, ponds, dots, lights, steps, proj, start: pts[0], end: pts[pts.length - 1], M, cumM, LM, toM, nearestS, nearRoute, k, nav: null};
+    if (raw.streets) addStreets();
+  }
+
+  /* ---- prave ulice (OpenStreetMap) oko rute ---- */
+  const SW = {motorway: 14, trunk: 12, primary: 11, secondary: 10, tertiary: 9, minor: 7, service: 4.5};   // širina u metrima
+  function segGridOf(lines, C){
+    const g = new Map();
+    lines.forEach(L => { for (let i = 1; i < L.pts.length; i++){
+      const a = L.pts[i - 1], b = L.pts[i], s = {a, b, L};
+      const x0 = Math.floor(Math.min(a.x, b.x) / C), x1 = Math.floor(Math.max(a.x, b.x) / C), y0 = Math.floor(Math.min(a.y, b.y) / C), y1 = Math.floor(Math.max(a.y, b.y) / C);
+      if ((x1 - x0 + 1) * (y1 - y0 + 1) > 400) continue;
+      for (let gx = x0; gx <= x1; gx++) for (let gy = y0; gy <= y1; gy++){ const key = gx + "," + gy; let arr = g.get(key); if (!arr) g.set(key, arr = []); arr.push(s); }
+    } });
+    const near = (x, y, r) => { const R2 = r + 8;
+      for (let gx = Math.floor((x - R2) / C); gx <= Math.floor((x + R2) / C); gx++) for (let gy = Math.floor((y - R2) / C); gy <= Math.floor((y + R2) / C); gy++){
+        const arr = g.get(gx + "," + gy); if (arr) for (const s of arr) if (segDist(x, y, s.a, s.b) < r + s.L.hw) return true; }
+      return false; };
+    return {g, C, near};
+  }
+  function addStreets(){
+    const S0 = raw.streets, px = c => R.proj(c[0], c[1]), mt = c => R.toM(c[0], c[1]);
+    const wpx = cls => Math.round(Math.max(2.2, Math.min(9, (SW[cls] || 6) * R.k * 1.6)) * 2) / 2;
+    const st = S0.lines.map(l => ({cls: l.cls, P: l.pts.map(px), M: l.pts.map(mt), wp: wpx(l.cls), wm: SW[l.cls] || 6}));
+    const groups = new Map();
+    st.forEach(s => { let p = groups.get(s.wp); if (!p) groups.set(s.wp, p = new Path2D()); s.P.forEach((q, i) => i ? p.lineTo(q.x, q.y) : p.moveTo(q.x, q.y)); });
+    R.stPaths = [...groups].sort((a, b) => a[0] - b[0]);
+    // nasumične kuće i drveće ne smeju da stoje na pravim ulicama
+    const gP = segGridOf(st.map(s => ({pts: s.P, hw: s.wp / 2})), 30);
+    R.objs = R.objs.filter(o => o.k === "b" ? !gP.near(o.x, o.y, 5) && !gP.near(o.x, o.y - o.w * .7, 5) && !gP.near(o.x, o.y - o.w * 1.4, 4) : !gP.near(o.x, o.y, 2.5) && !gP.near(o.x, o.y - 12, 2));
+    R.stGM = segGridOf(st.map(s => ({pts: s.M, hw: s.wm / 2})), 40);
+    // imena ulica za prikaz odozgo (jedno ime na ~120 px)
+    const byName = new Map();
+    S0.names.forEach(nm => {
+      const P2 = nm.pts.map(px); let best = null;
+      for (let i = 1; i < P2.length; i++){ const l = Math.hypot(P2[i].x - P2[i - 1].x, P2[i].y - P2[i - 1].y); if (!best || l > best.l) best = {l, a: P2[i - 1], b: P2[i]}; }
+      if (!best) return;
+      let ang = Math.atan2(best.b.y - best.a.y, best.b.x - best.a.x); if (ang > Math.PI / 2) ang -= Math.PI; if (ang < -Math.PI / 2) ang += Math.PI;
+      const c = {name: nm.name, x: (best.a.x + best.b.x) / 2, y: (best.a.y + best.b.y) / 2, ang, l: best.l};
+      const arr = byName.get(nm.name) || []; byName.set(nm.name, arr);
+      const j = arr.findIndex(o => Math.hypot(o.x - c.x, o.y - c.y) < 120);
+      if (j < 0) arr.push(c); else if (arr[j].l < c.l) arr[j] = c;
+    });
+    R.labels = [...byName.values()].flat().sort((a, b) => b.l - a.l);
+    // table sa imenom ulice na raskrsnicama pored rute (za 3D navigaciju)
+    const seenN = new Map(); R.nameSigns = [];
+    S0.names.forEach(nm => {
+      const M2 = nm.pts.map(mt), ds = M2.map(p => R.nearRoute(p));
+      let bi = -1; ds.forEach((r, i) => { if (bi < 0 || r.d < ds[bi].d) bi = i; });
+      if (bi < 0 || ds[bi].d > 14) return;
+      if (M2.length > 2 && ds.filter(r => r.d < 15).length > M2.length * .6) return;       // ulica kojom se vozi
+      const j = bi + 1 < M2.length && (bi === 0 || ds[bi + 1].d >= ds[bi - 1].d) ? bi + 1 : bi - 1;
+      if (j < 0 || j >= M2.length) return;
+      const a = M2[bi], b = M2[j], l = Math.hypot(b.x - a.x, b.y - a.y) || 1, t = Math.min(1, 13 / l);
+      const prev = seenN.get(nm.name) || []; if (prev.some(q => Math.abs(q - ds[bi].s) < 90)) return; prev.push(ds[bi].s); seenN.set(nm.name, prev);
+      R.nameSigns.push({x: a.x + (b.x - a.x) * t - (b.y - a.y) / l * 4.5, y: a.y + (b.y - a.y) * t + (b.x - a.x) / l * 4.5, name: nm.name, s: ds[bi].s});
+    });
+    if (R.nav) genNav();
+  }
+  function loadStreets(d){
+    STREETS.load(raw.route.geometry.coordinates)
+      .then(s => { if (!raw || raw.pump !== d) return; raw.streets = s; addStreets(); })
+      .catch(() => { /* bez pravih ulica ostaje crtana okolina */ });
+  }
+
+  /* ---- table i putokazi ---- */
+  const ROT = {straight: 0, "slight right": .785, right: 1.571, "sharp right": 2.356, uturn: 3.1416, "sharp left": -2.356, left: -1.571, "slight left": -.785};
+  function arrowPath(x, y, sz, mod){
+    const r = ROT[mod] || 0, cs = Math.cos(r), sn = Math.sin(r);
+    const pts = [[0, -1], [.8, -.1], [.3, -.1], [.3, 1], [-.3, 1], [-.3, -.1], [-.8, -.1]];
+    ctx.beginPath(); pts.forEach(([u, v], i) => { const X = x + (u * cs - v * sn) * sz, Y = y + (u * sn + v * cs) * sz; i ? ctx.lineTo(X, Y) : ctx.moveTo(X, Y); }); ctx.closePath();
+  }
+  function boardSize(fs, text, mod){
+    ctx.font = `700 ${fs}px Fredoka,system-ui,sans-serif`;
+    return {w: ctx.measureText(text).width + (mod != null ? fs * 1.5 : 0) + fs * 1.3, h: fs * 1.8};
+  }
+  function drawBoard(cx, cy, fs, text, mod, blue){
+    const {w, h} = boardSize(fs, text, mod), x = cx - w / 2, y = cy - h / 2, pad = fs * .65;
+    ctx.fillStyle = blue ? "#2a5db0" : "#1f8a4c"; ctx.strokeStyle = "#24263f"; ctx.lineWidth = Math.max(1, fs * .16);
+    rrect(x, y, w, h, fs * .35); ctx.fill(); ctx.stroke();
+    ctx.strokeStyle = "rgba(255,255,255,.9)"; ctx.lineWidth = Math.max(.6, fs * .08); rrect(x + fs * .2, y + fs * .2, w - fs * .4, h - fs * .4, fs * .22); ctx.stroke();
+    ctx.fillStyle = "#fff";
+    if (mod != null){ arrowPath(x + pad + fs * .5, cy, fs * .55, mod); ctx.fill(); }
+    ctx.textAlign = "left"; ctx.textBaseline = "middle"; ctx.fillText(text, x + pad + (mod != null ? fs * 1.5 : 0), cy + fs * .06);
+    return {w, h};
+  }
+  function signText(s){
+    const m = s.maneuver || {}, nm = s.name || s.ref || "";
+    if (m.type === "arrive" || m.type === "depart") return null;
+    if (/roundabout|rotary/.test(m.type || "")) return (m.exit ? m.exit + ". izlaz" : "Kružni tok") + (nm ? " · " + nm : "");
+    return nm || stepInfo(s, "")[1];
+  }
+  // putokazi na mestima skretanja (prikaz odozgo), pa imena ulica oko njih
+  function drawSigns(boxes){
+    if (!R.steps || reveal < 1) return;
+    const fs = 10.5;
+    for (const st of R.steps){
+      const t = signText(st.s); if (!t) continue;
+      const p = S(st.p); if (p.x < -80 || p.x > W + 80 || p.y < 10 || p.y > H + 40) continue;
+      const {w, h} = boardSize(fs, t, 0), cy = p.y - 36;
+      if (boxes.some(b => Math.abs(b.x - p.x) < b.hw + w / 2 && Math.abs(b.y - cy) < b.hh + h / 2)) continue;
+      boxes.push({x: p.x, y: cy, hw: w / 2, hh: h / 2 + 2});
+      ctx.fillStyle = "#24263f"; ctx.fillRect(p.x - 2, cy, 4, p.y - cy); ctx.fillStyle = "#b8c0cf"; ctx.fillRect(p.x - 1, cy, 2, p.y - cy - 1);
+      drawBoard(p.x, cy, fs, t, st.s.maneuver.modifier || "straight");
+    }
+  }
+  function drawLabels(boxes){
+    if (!R.labels) return;
+    ctx.font = "700 11px Fredoka,system-ui,sans-serif"; ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.lineJoin = "round";
+    let n = 0;
+    for (const L of R.labels){
+      const tw = ctx.measureText(L.name).width; if (L.l * cam.s < tw + 14) continue;
+      const p = S(L); if (p.x < -60 || p.y < -20 || p.x > W + 60 || p.y > H + 20) continue;
+      const hw = Math.abs(Math.cos(L.ang)) * tw / 2 + 7, hh = Math.abs(Math.sin(L.ang)) * tw / 2 + 8;
+      if (boxes.some(b => Math.abs(b.x - p.x) < b.hw + hw && Math.abs(b.y - p.y) < b.hh + hh)) continue;
+      boxes.push({x: p.x, y: p.y, hw, hh});
+      ctx.save(); ctx.translate(p.x, p.y); ctx.rotate(L.ang);
+      ctx.strokeStyle = NIGHT ? "rgba(10,14,30,.9)" : "#fff"; ctx.lineWidth = 3.5; ctx.strokeText(L.name, 0, 0);
+      ctx.fillStyle = NIGHT ? "#e8ecff" : "#24263f"; ctx.fillText(L.name, 0, 0); ctx.restore();
+      if (++n > 45) break;
+    }
   }
 
   function at(s, pts = R.pts, cum = R.cum){
@@ -1161,6 +1370,11 @@ const RV = (() => {
       R.ponds.forEach(drawPond);
 
       ctx.lineJoin = ctx.lineCap = "round";
+      if (R.stPaths){   // prave ulice: crni crtani obris pa svetla traka
+        ctx.setLineDash([]);
+        for (const [w, p] of R.stPaths){ ctx.lineWidth = w + 2.4; ctx.strokeStyle = NIGHT ? "#0b0e16" : "#24263f"; ctx.stroke(p); }
+        for (const [w, p] of R.stPaths){ ctx.lineWidth = w; ctx.strokeStyle = NIGHT ? "#3b4254" : "#fdfbf3"; ctx.stroke(p); }
+      }
       const rev = [R.L * reveal, R.L + 50];
       const stroke = (w, col, dash, off) => { ctx.lineWidth = w; ctx.strokeStyle = col; ctx.setLineDash(dash); ctx.lineDashOffset = off || 0; ctx.stroke(R.path); };
       stroke(16, P.casing, rev); stroke(11.5, P.road, rev);
@@ -1176,6 +1390,8 @@ const RV = (() => {
 
       if (reveal >= 1) drawCar();
       ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+      const sA = S(R.start), sB = S(R.end), boxes = [{x: sA.x, y: sA.y - 10, hw: 26, hh: 24}, {x: sB.x, y: sB.y - 40, hw: 40, hh: 44}];
+      drawSigns(boxes); drawLabels(boxes);
       drawPins();
     }
     ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
@@ -1227,7 +1443,8 @@ const RV = (() => {
         if (!park && oo < 60 && v < .55) o = {k: "b", x, y, w: 13 + r1 * 11, dp: 7 + r2 * 5, h: 10 + r3 * 22, c: (r4 * P.walls.length) | 0, roof: r2 < .45 ? "g" : "f", seed};
         else if (v < (park ? .95 : .8)) o = {k: r1 < (WINTER ? .45 : .3) ? "p" : "t", x, y, seed, s: .9 + r2 * .6, c: (r3 * 3) | 0};
         else o = {k: "u", x, y, seed, s: .8 + r2 * .5, c: (r3 * 3) | 0};
-        if (!nearStub(x, y, o.k === "b" ? o.w / 2 : 0)) arr.push(o);
+        if (R.stGM ? R.stGM.near(x, y, o.k === "b" ? 9 : 2.5) : nearStub(x, y, o.k === "b" ? o.w / 2 : 0)) continue;
+        arr.push(o);
       }
       return arr;
     }
@@ -1351,9 +1568,14 @@ const RV = (() => {
     const stubQ = (w1, w2, col, al) => { ctx.fillStyle = col; SN.forEach(st => {
       const s0 = {x: st.a.x - st.dx * 3, y: st.a.y - st.dy * 3}, mid = {x: st.a.x + st.dx * 16, y: st.a.y + st.dy * 16};
       ctx.globalAlpha = 1; quad(s0, mid, w1, 0); ctx.globalAlpha = al; quad(mid, st.b, w2, 0); }); ctx.globalAlpha = 1; };
-    stubQ(11, 8, P.casing, .75);
+    if (R.stGM){   // prave okolne ulice (~300 m oko auta)
+      const segs = new Set(), C = R.stGM.C, gx0 = Math.floor(c.x / C), gy0 = Math.floor(c.y / C), rr = Math.ceil(320 / C);
+      for (let ix = -rr; ix <= rr; ix++) for (let iy = -rr; iy <= rr; iy++){ const arr = R.stGM.g.get((gx0 + ix) + "," + (gy0 + iy)); if (arr) arr.forEach(s => segs.add(s)); }
+      ctx.fillStyle = P.casing; segs.forEach(s => quad(s.a, s.b, s.L.hw * 2 + 2.6, s.L.hw + 1.3));
+      ctx.fillStyle = P.road; segs.forEach(s => quad(s.a, s.b, s.L.hw * 2, s.L.hw));
+    } else stubQ(11, 8, P.casing, .75);
     ctx.fillStyle = P.casing; for (let i = i0; i <= i1; i++) quad(M[i - 1], M[i], 11, 5.5);
-    stubQ(8.4, 5.4, P.road, .6);
+    if (!R.stGM) stubQ(8.4, 5.4, P.road, .6);
     ctx.fillStyle = P.road; for (let i = i0; i <= i1; i++) quad(M[i - 1], M[i], 8.4, 4.2);
     ctx.fillStyle = NIGHT ? "#3d7bff" : "rgba(47,123,255,.95)"; for (let i = i0; i <= i1; i++) if (cum[i] > NV.s - 2) quad(M[i - 1], M[i], 3.2, 1.6);
     ctx.fillStyle = "rgba(255,255,255,.85)";
@@ -1374,10 +1596,36 @@ const RV = (() => {
         if (Math.abs(q.X) > q.Z * W / (2 * F) + 25) continue; vis.push({o, q}); }
     }
     if (NIGHT) { const k0 = Math.max(0, Math.floor((NV.s - 38) / 24)) * 2, k1 = Math.min(R.nav.posts.length, (Math.floor((NV.s + FAR - 8) / 24) + 2) * 2); for (let k = k0; k < k1; k++){ const p = R.nav.posts[k], q = pj(p.x, p.y); if (q.Z > 12 && q.Z < FAR && Math.abs(q.X) < q.Z * W / (2 * F) + 10) vis.push({o: {k: "l"}, q}); } }
+    // table sa imenima ulica i putokazi iznad puta pred skretanjem
+    if (R.nameSigns) for (const ns of R.nameSigns){ if (ns.s < NV.s - 40 || ns.s > NV.s + 320) continue;
+      const q = pj(ns.x, ns.y); if (q.Z > 7 && q.Z < 320 && Math.abs(q.X) < q.Z * W / (2 * F) + 40) vis.push({o: {k: "n", name: ns.name}, q}); }
+    for (const st of R.steps){
+      const t = signText(st.s), ds = st.sM - NV.s; if (!t || ds < 14 || ds > 440) continue;
+      const a = atM(st.sM - 20), b = atM(st.sM - 16); let dx = b.x - a.x, dy = b.y - a.y; const l = Math.hypot(dx, dy) || 1; dx /= l; dy /= l;
+      const q = pj(a.x, a.y); if (q.Z < 6) continue;
+      vis.push({o: {k: "g", t, mod: st.s.maneuver.modifier || "straight", qA: pj(a.x - dy * 6.8, a.y + dx * 6.8), qB: pj(a.x + dy * 6.8, a.y - dx * 6.8)}, q});
+    }
     vis.sort((a, b) => b.q.Z - a.q.Z);
     for (const {o, q} of vis){
       const p = sc(q), m = F / q.Z, k = m * .225;
-      const FV = WX && WX.kind === "fog" ? 230 : FAR; ctx.globalAlpha = (q.Z > FV - 160 ? Math.max(0, (FV - q.Z) / 160) : 1) * Math.min(1, Math.max(0, (q.Z - 16) / 16));
+      const FV = WX && WX.kind === "fog" ? 230 : FAR; ctx.globalAlpha = (q.Z > FV - 160 ? Math.max(0, (FV - q.Z) / 160) : 1) * Math.min(1, Math.max(0, (q.Z - (o.k === "g" || o.k === "n" ? 6 : 16)) / 16));
+      if (o.k === "n"){   // plava tabla sa imenom ulice na stubu
+        const top = p.y - 3.6 * m; ctx.fillStyle = "#24263f"; ctx.fillRect(p.x - Math.max(.8, .09 * m), top, Math.max(1.6, .18 * m), 3.6 * m);
+        const fs = Math.min(30, .95 * m); if (fs >= 4) drawBoard(p.x, top - fs * .8, fs, o.name, null, true);
+        continue;
+      }
+      if (o.k === "g"){   // zeleni putokaz preko puta: strelica + pravo ime ulice
+        if (o.qA.Z < 4 || o.qB.Z < 4) continue;
+        const A = sc(o.qA), B2 = sc(o.qB), mA = F / o.qA.Z, mB = F / o.qB.Z, L2 = A.x < B2.x ? [A, mA] : [B2, mB], R2 = A.x < B2.x ? [B2, mB] : [A, mA];
+        ctx.fillStyle = "#24263f";
+        for (const [pp, mm] of [L2, R2]) ctx.fillRect(pp.x - Math.max(.8, .12 * mm), pp.y - 7.6 * mm, Math.max(1.6, .24 * mm), 7.6 * mm);
+        ctx.lineWidth = Math.max(1.5, .3 * (mA + mB) / 2); ctx.strokeStyle = "#24263f";
+        ctx.beginPath(); ctx.moveTo(L2[0].x, L2[0].y - 7.2 * L2[1]); ctx.lineTo(R2[0].x, R2[0].y - 7.2 * R2[1]); ctx.stroke();
+        const cx = (A.x + B2.x) / 2, cy = (A.y - 6.4 * mA + B2.y - 6.4 * mB) / 2, span = Math.abs(B2.x - A.x);
+        let fs = Math.min(44, .95 * (mA + mB) / 2); const bw = boardSize(fs, o.t, 0).w; if (bw > span * 1.15) fs *= span * 1.15 / bw;
+        if (fs >= 3) drawBoard(cx, cy, fs, o.t, o.mod);
+        continue;
+      }
       if (o.k === "l"){
         const top = p.y - 6.5 * m, r = Math.max(2, 3.2 * m), gg = ctx.createRadialGradient(p.x, top, 0, p.x, top, r);
         gg.addColorStop(0, "rgba(255,220,120,.65)"); gg.addColorStop(1, "rgba(255,220,120,0)"); ctx.fillStyle = gg; circ(p.x, top, r);
@@ -1437,7 +1685,7 @@ const RV = (() => {
       if (j.code !== "Ok" || !j.routes || !j.routes.length) throw new Error("nema rute");
       if (!NV.on || !raw || raw.pump !== d) return;
       raw.route = j.routes[0];
-      build(); genNav(); renderSteps();
+      build(); genNav(); renderSteps(); loadStreets(d);
       NV.s = 0; NV.off = false; NV.offT = 0; NV.arrived = false; NV.hd = headingAt(0); NV.reMsg = performance.now();
       if (navigator.vibrate) try { navigator.vibrate(120); } catch (e) {}
     } catch (e) {
@@ -1553,7 +1801,7 @@ const RV = (() => {
       const j = await getJson(url);
       if (j.code !== "Ok" || !j.routes || !j.routes.length) throw new Error(j.message || "ruta nije pronađena");
       raw = {route: j.routes[0], pump: d};
-      build(); renderSteps();
+      build(); renderSteps(); loadStreets(d);
       reveal = 0; T = 0;
       const s0 = RM ? 1 : 1.35; cam = {s: s0, x: W / 2 * (1 - s0), y: H / 2 * (1 - s0)}; camTo = {s: 1, x: 0, y: 0};
       $("rvLoad").classList.add("hide");
@@ -1724,14 +1972,21 @@ const RV = (() => {
   /* ---- start, cilj, pretraga ---- */
   let hOrigin = {label: "Izabrana tačka", gps: false};
   const hs = (t, m) => { const e = $("hStatus"); e.className = "status" + (m === "err" ? " err" : ""); e.textContent = t; };
-  map.on("move", () => { const c = map.getCenter(); setCircle(c.lat, c.lng); });
-  map.on("dragstart", () => { hOrigin = {label: "Izabrana tačka", gps: false}; });
   $("hRad").value = $("radius").value; $("hRadV").textContent = $("radius").value + " km";
   $("hRad").oninput = e => { const v = e.target.value; $("hRadV").textContent = v + " km"; $("radius").value = v; $("radVal").textContent = v + " km"; store.set("radius", v); setCircle(null, null, v * 1000); };
 
   const pin = (html, cls, lat, lon, z) => { const el = document.createElement("div"); el.className = "pmw"; el.innerHTML = html; if (z) el.style.zIndex = z;
     return {el, mk: new maplibregl.Marker({element: el, anchor: "center"}).setLngLat([lon, lat]).addTo(map)}; };
   let hStart = {lat: map.getCenter().lat, lon: map.getCenter().lng, label: "Izabrana tačka", gps: false}, dest = null, destMk = null;
+  // 📍 start je zakačen za pravo mesto na mapi (ne pomera se kad pomeraš mapu)
+  const startMk = pin('<div class="hPin">📍</div>', "", hStart.lat, hStart.lon, 6).mk;
+  function setStart(lat, lon, label, gps){
+    hOrigin = {label, gps}; hStart = {lat, lon, label, gps};
+    startMk.setLngLat([lon, lat]); setCircle(lat, lon);
+    if (dest) hs("Start: " + label + "  →  Cilj: " + dest.label);
+  }
+  setCircle(hStart.lat, hStart.lon);
+  map.on("contextmenu", e => setStart(e.lngLat.lat, e.lngLat.lng, "Izabrana tačka", false));   // dugo držanje / desni klik
   function setDest(lat, lon, label, addr){
     dest = {lat, lon, label, addr: addr || label};
     if (destMk) destMk.remove();
@@ -1764,7 +2019,7 @@ const RV = (() => {
     RV.open(d); center = keep;
   };
 
-  function go(lat, lon, label, gps){ hOrigin = {label, gps}; hStart = {lat, lon, label, gps}; if (dest) hs("Start: " + label + "  →  Cilj: " + dest.label); map.flyTo({center: [lon, lat], zoom: 13, duration: 1100}); }
+  function go(lat, lon, label, gps){ setStart(lat, lon, label, gps); map.flyTo({center: [lon, lat], zoom: 13, duration: 1100}); }
   async function find(){
     const q = $("hCity").value.trim(); if (!q) return; $("hCity").blur(); hs("Tražim „" + q + "“…");
     try {
@@ -1791,7 +2046,7 @@ const RV = (() => {
     if (center){ setCircle(center.lat, center.lon, (+$("radius").value || 10) * 1000); map.fitBounds(circleBounds(), {padding: 30, duration: 0}); }
   }
   $("hGo").onclick = () => {
-    const c = map.getCenter(); store.set("mapc", JSON.stringify({lat: c.lat, lon: c.lng}));
+    const c = {lat: hStart.lat, lng: hStart.lon}; store.set("mapc", JSON.stringify({lat: c.lat, lon: c.lng}));
     origin = {...hOrigin}; $("city").value = hOrigin.label === "Izabrana tačka" || hOrigin.gps ? "" : hOrigin.label;
     showApp(); load({lat: c.lat, lon: c.lng});
   };
