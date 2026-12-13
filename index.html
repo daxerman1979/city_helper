@@ -1845,6 +1845,7 @@ const RV = (() => {
   // ekran ne sme da se ugasi tokom navigacije
   let wakeLock = null;
   async function keepAwake(on){
+    try { if (window.GasApp) GasApp.keepScreenOn(!!on); } catch (e) {}   // Android aplikacija drži ekran upaljen
     try {
       if (on && !wakeLock && navigator.wakeLock && document.visibilityState === "visible"){ wakeLock = await navigator.wakeLock.request("screen"); wakeLock.addEventListener("release", () => { wakeLock = null; }); }
       if (!on && wakeLock){ await wakeLock.release(); wakeLock = null; }
